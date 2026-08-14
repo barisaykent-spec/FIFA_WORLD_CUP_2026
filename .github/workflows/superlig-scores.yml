@@ -1,9 +1,12 @@
 name: Süper Lig skor senkronu
 
 on:
-  schedule:
-    - cron: "*/30 * * * *"   # her 30 dakikada bir
-  workflow_dispatch:          # elle de tetiklenebilir
+  # Otomatik cron GEÇİCİ OLARAK KAPALI: RAPIDAPI_KEY secret'ı hiç
+  # eklenmedi, bu yüzden her çalışma başarısız oluyordu (spam mail).
+  # RAPIDAPI_KEY eklenince aşağıdaki satırı geri aç.
+  # schedule:
+  #   - cron: "*/30 * * * *"
+  workflow_dispatch:          # elle tetiklenebilir
 
 jobs:
   sync:
