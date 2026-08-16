@@ -105,9 +105,9 @@ function toTsi(dateEvent, strTime) {
     });
 
     if (match) {
-      if (match.kickoff !== kickoff) {
-        await match.ref.set({ kickoff }, { merge: true });
-        console.log(`↻ Güncellendi: ${match.home}-${match.away} → ${kickoff}`);
+      if (match.kickoff !== kickoff || !match.kickoffConfirmed) {
+        await match.ref.set({ kickoff, kickoffConfirmed: true }, { merge: true });
+        console.log(`↻ Güncellendi (doğrulandı): ${match.home}-${match.away} → ${kickoff}`);
         updated++;
       } else {
         skipped++;
@@ -115,7 +115,7 @@ function toTsi(dateEvent, strTime) {
     } else {
       const id = ("fxsl_" + stage + "_" + e.strHomeTeam + "_" + e.strAwayTeam).replace(/[^a-zA-Z0-9_]/g, "-");
       await db.collection("matches").doc(id).set(
-        { home: e.strHomeTeam, away: e.strAwayTeam, stage, kickoff, tournament: "sl", finished: false, realHome: null, realAway: null },
+        { home: e.strHomeTeam, away: e.strAwayTeam, stage, kickoff, kickoffConfirmed: true, tournament: "sl", finished: false, realHome: null, realAway: null },
         { merge: true }
       );
       console.log(`+ Yeni maç: ${e.strHomeTeam}-${e.strAwayTeam} (${stage}, ${kickoff})`);

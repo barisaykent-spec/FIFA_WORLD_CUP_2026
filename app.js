@@ -1,9 +1,9 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=25";
-import { FIXTURES } from "./fixtures.js?v=25";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=25";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=26";
+import { FIXTURES } from "./fixtures.js?v=26";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=26";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -363,11 +363,15 @@ function matchCardHTML(m) {
     scoreHtml = `<div class="score-box pending">VS</div>`;
   }
 
+  // Süper Lig'de API henüz doğrulamadıysa saat tahminidir, açıkça belirt
+  const isProvisional = tourOf(m) === "sl" && !m.kickoffConfirmed && !m.finished && !live;
   const timeHtml = live
     ? `<span class="match-time live-tag"><span class="live-dot"></span>CANLI</span>`
     : m.finished
       ? `<span class="match-time done-tag">Bitti</span>`
-      : `<span class="match-time">${fmtDate(m.kickoff)}</span>`;
+      : isProvisional
+        ? `<span class="match-time provisional">${fmtDate(m.kickoff)} <i>(tahmini)</i></span>`
+        : `<span class="match-time">${fmtDate(m.kickoff)}</span>`;
 
   // Alt bilgi: benim tahminim + sonuç rozeti
   let foot = "";
