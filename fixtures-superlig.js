@@ -49,5 +49,47 @@ export const SUPER_LIG_FIXTURES = [
   // --- 6. Hafta (Trabzonspor - Galatasaray derbisi) ---
   { home: "Trabzonspor",     away: "Galatasaray",    stage: "6. Hafta", kickoff: "2026-09-20T19:00" },
   { home: "Fenerbahçe",      away: "Eyüpspor",       stage: "6. Hafta", kickoff: "2026-09-20T19:00" },
-  { home: "Amedspor",        away: "Beşiktaş",       stage: "6. Hafta", kickoff: "2026-09-20T19:00" }
+  { home: "Amedspor",        away: "Beşiktaş",       stage: "6. Hafta", kickoff: "2026-09-20T19:00" },
+
+  // ============================================================
+  // 7-13. haftalar: rakipler gerçek/doğrulanmış (kura sırasına göre),
+  // ama tam tarih/saat henüz TFF/yayıncı tarafından açıklanmadığı için
+  // kickoff boş bırakıldı ("Tarih belirlenecek" olarak gösterilir).
+  // Bazı takımların bu aralıktaki 1-2 haftası kaynaklarda bulunamadığı
+  // için sahte veri uydurulmadı, o hafta için maç eklenmedi.
+  // ============================================================
+
+  // --- 7. Hafta ---
+  { home: "Galatasaray",  away: "Kasımpaşa",     stage: "7. Hafta", kickoff: "" },
+  { home: "Rizespor",     away: "Fenerbahçe",    stage: "7. Hafta", kickoff: "" },
+  { home: "Beşiktaş",     away: "Kocaelispor",   stage: "7. Hafta", kickoff: "" },
+
+  // --- 8. Hafta ---
+  { home: "Gençlerbirliği", away: "Galatasaray",  stage: "8. Hafta", kickoff: "" },
+  { home: "Fenerbahçe",     away: "Alanyaspor",   stage: "8. Hafta", kickoff: "" },
+  { home: "Trabzonspor",    away: "Beşiktaş",     stage: "8. Hafta", kickoff: "" },
+
+  // --- 9. Hafta (Galatasaray - Fenerbahçe derbisi) ---
+  { home: "Galatasaray", away: "Fenerbahçe",   stage: "9. Hafta", kickoff: "" },
+  { home: "Rizespor",    away: "Trabzonspor",  stage: "9. Hafta", kickoff: "" },
+
+  // --- 10. Hafta ---
+  { home: "Konyaspor",  away: "Galatasaray", stage: "10. Hafta", kickoff: "" },
+  { home: "Fenerbahçe", away: "Göztepe",     stage: "10. Hafta", kickoff: "" },
+  { home: "Kasımpaşa",  away: "Beşiktaş",    stage: "10. Hafta", kickoff: "" },
+
+  // --- 11. Hafta ---
+  { home: "Galatasaray", away: "Amedspor",       stage: "11. Hafta", kickoff: "" },
+  { home: "Çorum FK",    away: "Fenerbahçe",     stage: "11. Hafta", kickoff: "" },
+  { home: "Beşiktaş",    away: "Gençlerbirliği", stage: "11. Hafta", kickoff: "" },
+  { home: "Alanyaspor",  away: "Trabzonspor",    stage: "11. Hafta", kickoff: "" },
+
+  // --- 12. Hafta ---
+  { home: "Galatasaray",  away: "Samsunspor",  stage: "12. Hafta", kickoff: "" },
+  { home: "Kocaelispor",  away: "Fenerbahçe",  stage: "12. Hafta", kickoff: "" },
+  { home: "Konyaspor",    away: "Beşiktaş",    stage: "12. Hafta", kickoff: "" },
+
+  // --- 13. Hafta (Beşiktaş - Galatasaray derbisi) ---
+  { home: "Beşiktaş", away: "Galatasaray",  stage: "13. Hafta", kickoff: "" },
+  { home: "Göztepe",  away: "Trabzonspor",  stage: "13. Hafta", kickoff: "" }
 ];

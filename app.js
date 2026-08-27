@@ -1,10 +1,10 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=27";
-import { FIXTURES } from "./fixtures.js?v=27";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=27";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=27";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=28";
+import { FIXTURES } from "./fixtures.js?v=28";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=28";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=28";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
