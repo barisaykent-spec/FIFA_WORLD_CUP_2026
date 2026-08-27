@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
 </head>
 <body>
   <!-- İsim girme ekranı -->
@@ -90,8 +90,9 @@
           <div class="admin-box">
             <h3>Yeni Maç Ekle</h3>
             <select id="newTour" class="admin-select">
-              <option value="wc">🏆 Dünya Kupası</option>
               <option value="sl">⚽ Süper Lig</option>
+              <option value="ucl">⭐ Şampiyonlar Ligi</option>
+              <option value="wc">🏆 Dünya Kupası (arşiv)</option>
             </select>
             <div class="form-row">
               <input id="newHome" placeholder="Ev sahibi (örn. Galatasaray)" />
@@ -104,6 +105,7 @@
             <button id="addMatchBtn" class="btn-primary">Maçı Ekle</button>
             <button id="loadFixturesBtn" class="btn-ghost">🏆 Dünya Kupası Fikstürünü Yükle / Güncelle</button>
             <button id="loadFixturesSLBtn" class="btn-ghost">⚽ Süper Lig Fikstürünü Yükle / Güncelle</button>
+            <button id="loadFixturesUCLBtn" class="btn-ghost">⭐ Şampiyonlar Ligi Fikstürünü Yükle / Güncelle</button>
             <div id="adminMsg" class="ok-msg"></div>
           </div>
 
@@ -176,6 +178,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=26"></script>
+  <script type="module" src="app.js?v=27"></script>
 </body>
 </html>

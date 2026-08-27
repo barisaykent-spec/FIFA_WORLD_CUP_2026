@@ -1,9 +1,10 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=26";
-import { FIXTURES } from "./fixtures.js?v=26";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=26";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=27";
+import { FIXTURES } from "./fixtures.js?v=27";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=27";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=27";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -39,12 +40,16 @@ let activeFilter = "all";
 let searchText = "";
 let currentMatchId = null;
 
-// Turnuvalar: Dünya Kupası ve Süper Lig ayrı izlenir
+// Turnuvalar: aktif sezon turnuvaları ayrı izlenir.
+// Not: Dünya Kupası bittiği için üst menüden arşive alındı — verisi
+// (maçlar, tahminler, puanlar) Firestore'da olduğu gibi duruyor,
+// sadece geçiş menüsünde yer kaplamasın diye kaldırıldı.
 const TOURNAMENTS = [
-  { id: "wc", name: "Dünya Kupası", icon: "🏆" },
-  { id: "sl", name: "Süper Lig", icon: "⚽" }
+  { id: "sl", name: "Süper Lig", icon: "⚽" },
+  { id: "ucl", name: "Şampiyonlar Ligi", icon: "⭐" }
 ];
-let activeTour = localStorage.getItem("wc_tour") || "wc";
+let activeTour = localStorage.getItem("wc_tour") || TOURNAMENTS[0].id;
+if (!TOURNAMENTS.some(t => t.id === activeTour)) activeTour = TOURNAMENTS[0].id;
 // Bir maçın turnuvası (eski kayıtlarda alan yoksa Dünya Kupası sayılır)
 const tourOf = (m) => (m && m.tournament) || "wc";
 
@@ -363,15 +368,19 @@ function matchCardHTML(m) {
     scoreHtml = `<div class="score-box pending">VS</div>`;
   }
 
-  // Süper Lig'de API henüz doğrulamadıysa saat tahminidir, açıkça belirt
-  const isProvisional = tourOf(m) === "sl" && !m.kickoffConfirmed && !m.finished && !live;
+  // Dünya Kupası dışında, API/yayıncı henüz doğrulamadıysa saat tahminidir
+  // (Süper Lig) ya da hiç belli değildir (rakip kesin ama takvim yoksa, örn. UCL)
+  const noKickoff = !m.kickoff;
+  const isProvisional = !noKickoff && tourOf(m) !== "wc" && !m.kickoffConfirmed && !m.finished && !live;
   const timeHtml = live
     ? `<span class="match-time live-tag"><span class="live-dot"></span>CANLI</span>`
     : m.finished
       ? `<span class="match-time done-tag">Bitti</span>`
-      : isProvisional
-        ? `<span class="match-time provisional">${fmtDate(m.kickoff)} <i>(tahmini)</i></span>`
-        : `<span class="match-time">${fmtDate(m.kickoff)}</span>`;
+      : noKickoff
+        ? `<span class="match-time provisional">Tarih belirlenecek</span>`
+        : isProvisional
+          ? `<span class="match-time provisional">${fmtDate(m.kickoff)} <i>(tahmini)</i></span>`
+          : `<span class="match-time">${fmtDate(m.kickoff)}</span>`;
 
   // Alt bilgi: benim tahminim + sonuç rozeti
   let foot = "";
@@ -752,6 +761,7 @@ function setupAdmin() {
   $("addMatchBtn").addEventListener("click", addMatch);
   $("loadFixturesBtn").addEventListener("click", loadFixtures);
   $("loadFixturesSLBtn").addEventListener("click", loadFixturesSL);
+  if ($("loadFixturesUCLBtn")) $("loadFixturesUCLBtn").addEventListener("click", loadFixturesUCL);
 }
 
 function showAdminPanel() {
@@ -828,6 +838,32 @@ async function loadFixturesSL() {
       { merge: true });
   }
   adminMsg(`${wanted.size} Süper Lig maçı güncellendi${removed ? `, ${removed} eski temizlendi` : ""} ✓`, false);
+}
+
+async function loadFixturesUCL() {
+  if (!UCL_FIXTURES.length) { adminMsg("fixtures-ucl.js boş.", true); return; }
+  const fxId = (f) => ("fxucl_" + f.stage + "_" + f.home + "_" + f.away).replace(/[^a-zA-Z0-9_]/g, "-");
+  const wanted = new Map(UCL_FIXTURES.map(f => [fxId(f), f]));
+
+  // Artık listede olmayan eski Şampiyonlar Ligi fikstür maçlarını temizle
+  let removed = 0;
+  const snap = await getDocs(collection(db, "matches"));
+  for (const d of snap.docs) {
+    if (d.id.startsWith("fxucl_") && !wanted.has(d.id) && tourOf(d.data()) === "ucl") {
+      const preds = predictions.filter(p => p.matchId === d.id);
+      for (const p of preds) await deleteDoc(doc(db, "predictions", p.id));
+      await deleteDoc(doc(db, "matches", d.id));
+      removed++;
+    }
+  }
+
+  // Maçları ekle / güncelle — girilen gerçek skorlara dokunmaz (merge). Bu fikstür Şampiyonlar Ligi'dir.
+  for (const [id, f] of wanted) {
+    await setDoc(doc(db, "matches", id),
+      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", tournament: "ucl" },
+      { merge: true });
+  }
+  adminMsg(`${wanted.size} Şampiyonlar Ligi maçı güncellendi${removed ? `, ${removed} eski temizlendi` : ""} ✓`, false);
 }
 
 function adminMsg(text, isError) {
