@@ -13,8 +13,8 @@
 //  Yükle" butonuyla yeniden senkronlanacak (girilen skorlara
 //  dokunmadan).
 //
-//  Beşiktaş'ın Avrupa kupası (Avrupa Ligi mi Konferans Ligi mi)
-//  ve rakipleri, play-off sonucu netleşince ayrıca eklenecek.
+//  Beşiktaş'ın Avrupa Ligi'ndeki rakipleri (kurası 28 Ağustos 2026'da
+//  çekildi) artık ayrı dosyada: fixtures-uel.js.
 // ============================================================
 
 export const UCL_FIXTURES = [

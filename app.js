@@ -1,10 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=28";
-import { FIXTURES } from "./fixtures.js?v=28";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=28";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=28";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=29";
+import { FIXTURES } from "./fixtures.js?v=29";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=29";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=29";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=29";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -46,7 +47,8 @@ let currentMatchId = null;
 // sadece geçiş menüsünde yer kaplamasın diye kaldırıldı.
 const TOURNAMENTS = [
   { id: "sl", name: "Süper Lig", icon: "⚽" },
-  { id: "ucl", name: "Şampiyonlar Ligi", icon: "⭐" }
+  { id: "ucl", name: "Şampiyonlar Ligi", icon: "⭐" },
+  { id: "uel", name: "Avrupa Ligi", icon: "🟠" }
 ];
 let activeTour = localStorage.getItem("wc_tour") || TOURNAMENTS[0].id;
 if (!TOURNAMENTS.some(t => t.id === activeTour)) activeTour = TOURNAMENTS[0].id;
@@ -762,6 +764,7 @@ function setupAdmin() {
   $("loadFixturesBtn").addEventListener("click", loadFixtures);
   $("loadFixturesSLBtn").addEventListener("click", loadFixturesSL);
   if ($("loadFixturesUCLBtn")) $("loadFixturesUCLBtn").addEventListener("click", loadFixturesUCL);
+  if ($("loadFixturesUELBtn")) $("loadFixturesUELBtn").addEventListener("click", loadFixturesUEL);
 }
 
 function showAdminPanel() {
@@ -864,6 +867,32 @@ async function loadFixturesUCL() {
       { merge: true });
   }
   adminMsg(`${wanted.size} Şampiyonlar Ligi maçı güncellendi${removed ? `, ${removed} eski temizlendi` : ""} ✓`, false);
+}
+
+async function loadFixturesUEL() {
+  if (!UEL_FIXTURES.length) { adminMsg("fixtures-uel.js boş.", true); return; }
+  const fxId = (f) => ("fxuel_" + f.stage + "_" + f.home + "_" + f.away).replace(/[^a-zA-Z0-9_]/g, "-");
+  const wanted = new Map(UEL_FIXTURES.map(f => [fxId(f), f]));
+
+  // Artık listede olmayan eski Avrupa Ligi fikstür maçlarını temizle
+  let removed = 0;
+  const snap = await getDocs(collection(db, "matches"));
+  for (const d of snap.docs) {
+    if (d.id.startsWith("fxuel_") && !wanted.has(d.id) && tourOf(d.data()) === "uel") {
+      const preds = predictions.filter(p => p.matchId === d.id);
+      for (const p of preds) await deleteDoc(doc(db, "predictions", p.id));
+      await deleteDoc(doc(db, "matches", d.id));
+      removed++;
+    }
+  }
+
+  // Maçları ekle / güncelle — girilen gerçek skorlara dokunmaz (merge). Bu fikstür Avrupa Ligi'dir.
+  for (const [id, f] of wanted) {
+    await setDoc(doc(db, "matches", id),
+      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", tournament: "uel" },
+      { merge: true });
+  }
+  adminMsg(`${wanted.size} Avrupa Ligi maçı güncellendi${removed ? `, ${removed} eski temizlendi` : ""} ✓`, false);
 }
 
 function adminMsg(text, isError) {
