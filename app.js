@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=29";
-import { FIXTURES } from "./fixtures.js?v=29";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=29";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=29";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=29";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=30";
+import { FIXTURES } from "./fixtures.js?v=30";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=30";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=30";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=30";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -187,7 +187,12 @@ function startApp() {
 
   onSnapshot(query(collection(db, "matches")), (snap) => {
     matches = snap.docs.map(d => ({ id:d.id, ...d.data() }));
-    matches.sort((a,b) => (a.kickoff||"").localeCompare(b.kickoff||""));
+    matches.sort((a,b) => {
+      // "7. Hafta" gibi aşamalar varsa saat bilinmese bile hafta numarasına göre sırala
+      const wa = weekNum(a.stage), wb = weekNum(b.stage);
+      if (wa != null && wb != null && wa !== wb) return wa - wb;
+      return (a.kickoff||"").localeCompare(b.kickoff||"");
+    });
     renderMatches(); renderLeaderboard(); renderAdminMatches();
     if (currentMatchId) refreshModal();
   });
@@ -352,6 +357,12 @@ function myPred(matchId) {
 // Grup maçlarının hepsini tek "Grup Aşaması" başlığı altında göster (veri değişmez)
 function displayStage(stage) {
   return /grubu/i.test(stage || "") ? "Grup Aşaması" : (stage || "");
+}
+
+// "7. Hafta" -> 7 (Süper Lig gibi hafta bazlı aşamalarda saat belirsiz olsa da doğru sırada gösterir)
+function weekNum(stage) {
+  const m = /^(\d+)\s*\./.exec(stage || "");
+  return m ? parseInt(m[1], 10) : null;
 }
 
 // Tek bir maç kartının HTML'ini üretir
