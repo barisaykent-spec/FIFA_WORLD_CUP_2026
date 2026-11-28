@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=32";
-import { FIXTURES } from "./fixtures.js?v=32";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=32";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=32";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=32";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=33";
+import { FIXTURES } from "./fixtures.js?v=33";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=33";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=33";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=33";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -365,6 +365,32 @@ function weekNum(stage) {
   return m ? parseInt(m[1], 10) : null;
 }
 
+// Aktif hafta: henüz oynanmamış / devam eden, tarihi belli en yakın maçın haftası.
+// Tarihi hiç belli olmayan haftalar için yedek: oynanmamış en küçük hafta.
+function activeWeekOf(list) {
+  const now = Date.now() - 3 * 3600 * 1000;
+  let best = null;
+  for (const m of list) {
+    const w = weekNum(m.stage);
+    if (w == null || m.finished || !m.kickoff) continue;
+    const t = new Date(m.kickoff).getTime();
+    if (!isNaN(t) && t >= now && (best == null || w < best)) best = w;
+  }
+  if (best != null) return best;
+  for (const m of list) {
+    const w = weekNum(m.stage);
+    if (w != null && !m.finished && (best == null || w < best)) best = w;
+  }
+  return best;
+}
+
+// Aktif haftadan itibaren sırala; geçmiş haftalar en sona gider
+function weekRank(stage, active) {
+  const w = weekNum(stage);
+  if (w == null || active == null) return 0;
+  return w >= active ? w : w + 1000;
+}
+
 // Tek bir maç kartının HTML'ini üretir
 function matchCardHTML(m) {
   const mp = myPred(m.id);
@@ -446,7 +472,9 @@ function renderMatches() {
   const tourMatches = matches.filter(m => tourOf(m) === activeTour);
 
   // Filtre butonları (aşamalara göre)
-  const stages = [...new Set(tourMatches.map(m => displayStage(m.stage)).filter(Boolean))];
+  const activeWeek = activeWeekOf(tourMatches);
+  const stages = [...new Set(tourMatches.map(m => displayStage(m.stage)).filter(Boolean))]
+    .sort((a, b) => weekRank(a, activeWeek) - weekRank(b, activeWeek));
   const filterBox = $("matchFilters");
   const filters = [["all","Tümü"], ...stages.map(s => [s, s])];
   filterBox.innerHTML = filters.map(([k,label]) =>
@@ -459,6 +487,7 @@ function renderMatches() {
   // Takım ismine göre arama (Türkçe büyük/küçük harf duyarsız)
   const q = searchText.trim().toLocaleLowerCase("tr");
   if (q) list = list.filter(m => `${m.home} ${m.away}`.toLocaleLowerCase("tr").includes(q));
+  list = [...list].sort((a, b) => weekRank(a.stage, activeWeek) - weekRank(b.stage, activeWeek));
 
   const box = $("matchList");
 
