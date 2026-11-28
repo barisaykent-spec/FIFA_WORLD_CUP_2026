@@ -60,7 +60,7 @@ export const SUPER_LIG_FIXTURES = [
   // ============================================================
 
   // --- 7. Hafta ---
-  { home: "Galatasaray",  away: "Kasımpaşa",     stage: "7. Hafta", kickoff: "" },
+  { home: "Galatasaray",  away: "Kasımpaşa",     stage: "7. Hafta", kickoff: "2026-10-09T20:00" },
   { home: "Rizespor",     away: "Fenerbahçe",    stage: "7. Hafta", kickoff: "" },
   { home: "Beşiktaş",     away: "Kocaelispor",   stage: "7. Hafta", kickoff: "" },
 
@@ -91,5 +91,33 @@ export const SUPER_LIG_FIXTURES = [
 
   // --- 13. Hafta (Beşiktaş - Galatasaray derbisi) ---
   { home: "Beşiktaş", away: "Galatasaray",  stage: "13. Hafta", kickoff: "" },
-  { home: "Göztepe",  away: "Trabzonspor",  stage: "13. Hafta", kickoff: "" }
+  { home: "Göztepe",  away: "Trabzonspor",  stage: "13. Hafta", kickoff: "" },
+
+  // ============================================================
+  // 14-17. haftalar (ilk yarının sonu): rakipler TFF fikstür sayfasından,
+  // kesin gün/saat sadece kaynakta açıkça görünenler için yazıldı,
+  // diğerleri boş ("Tarih belirlenecek"). Bulunamayan maçlar eklenmedi.
+  // ============================================================
+
+  // --- 14. Hafta ---
+  { home: "Galatasaray",   away: "Rizespor",     stage: "14. Hafta", kickoff: "" },
+  { home: "Başakşehir",    away: "Fenerbahçe",   stage: "14. Hafta", kickoff: "" },
+  { home: "Trabzonspor",   away: "Çorum FK",     stage: "14. Hafta", kickoff: "" },
+  { home: "Beşiktaş",      away: "Samsunspor",   stage: "14. Hafta", kickoff: "" },
+
+  // --- 15. Hafta (Fenerbahçe - Trabzonspor) ---
+  { home: "Eyüpspor",      away: "Galatasaray",  stage: "15. Hafta", kickoff: "2026-12-12T19:00" },
+  { home: "Fenerbahçe",    away: "Trabzonspor",  stage: "15. Hafta", kickoff: "" },
+  { home: "Gaziantep FK",  away: "Beşiktaş",     stage: "15. Hafta", kickoff: "2026-12-14T20:00" },
+
+  // --- 16. Hafta ---
+  { home: "Galatasaray",   away: "Alanyaspor",   stage: "16. Hafta", kickoff: "" },
+  { home: "Kasımpaşa",     away: "Fenerbahçe",   stage: "16. Hafta", kickoff: "" },
+  { home: "Trabzonspor",   away: "Kocaelispor",  stage: "16. Hafta", kickoff: "" },
+  { home: "Beşiktaş",      away: "Rizespor",     stage: "16. Hafta", kickoff: "" },
+
+  // --- 17. Hafta ---
+  { home: "Fenerbahçe",    away: "Amedspor",     stage: "17. Hafta", kickoff: "" },
+  { home: "Erzurumspor FK",away: "Trabzonspor",  stage: "17. Hafta", kickoff: "" },
+  { home: "Göztepe",       away: "Beşiktaş",     stage: "17. Hafta", kickoff: "" }
 ];
