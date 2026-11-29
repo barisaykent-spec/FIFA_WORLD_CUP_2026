@@ -61,8 +61,10 @@ service cloud.firestore {
 1. Proje ayarları (⚙️ dişli) → **General → Your apps → Web (</>)**.
 2. Bir takma ad ver → kaydet. Sana bir **firebaseConfig** kod bloğu verilir.
 3. O değerleri **`firebase-config.js`** dosyasına yapıştır.
-4. Aynı dosyada **`ADMIN_PIN`** (yönetici şifresi) ve **`LIG_ADI`** değerlerini
-   kendine göre düzenle.
+4. Aynı dosyada **`LIG_ADI`** değerini kendine göre düzenle.
+5. Yönetici yetkisi şifreyle değil hesapla verilir: Firestore'da `admins` koleksiyonuna
+   yönetici hesabının UID'siyle bir belge ekle. Güvenlik kuralları `firestore.rules` dosyasındadır;
+   Aile Ligi davet kodu `config/aile` belgesindeki `code` alanındadır (koda yazılmaz).
 
 Hepsi bu! Artık `python3 -m http.server 8000` ile localde deneyebilirsin.
 

@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=43";
-import { FIXTURES } from "./fixtures.js?v=43";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=43";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=43";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=43";
+import { firebaseConfig, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=44";
+import { FIXTURES } from "./fixtures.js?v=44";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=44";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=44";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=44";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -33,7 +33,8 @@ const db = getFirestore(app);
 // ---------- Durum ----------
 let uid = null;
 let myName = localStorage.getItem("wc_name") || "";
-let isAdmin = localStorage.getItem("wc_admin") === "1";
+let isAdmin = false;   // yönetici yetkisi: Firestore admins/<uid> belgesi (şifre yok)
+try { localStorage.removeItem("wc_admin"); } catch (e) {}
 let matches = [];          // {id, ...}
 let predictions = [];      // {id, matchId, uid, name, home, away}
 let users = [];            // {id(uid), name}  (sadece benim ligimdekiler)
@@ -1047,17 +1048,8 @@ async function savePrediction() {
 //  YÖNETİCİ
 // ============================================================
 function setupAdmin() {
-  $("adminLoginBtn").addEventListener("click", () => {
-    if ($("adminPin").value === ADMIN_PIN) {
-      isAdmin = true; localStorage.setItem("wc_admin", "1");
-      $("adminError").textContent = ""; $("adminPin").value = "";
-      showAdminPanel();
-    } else {
-      $("adminError").textContent = "Şifre yanlış.";
-    }
-  });
   $("adminLogoutBtn").addEventListener("click", () => {
-    isAdmin = false; localStorage.removeItem("wc_admin");
+    isAdmin = false;
     $("adminPanel").classList.add("hidden");
     $("adminLogin").classList.remove("hidden");
   });

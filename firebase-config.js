@@ -24,9 +24,7 @@ export const firebaseConfig = {
   measurementId: "G-5ZK29RP4Q8"
 };
 
-// Yönetici (maç ekleyen / skor giren kişi) için şifre.
-// Bunu kendine göre değiştir. Aile içi kullanım için yeterlidir.
-export const ADMIN_PIN = "baris1980";
+// Yönetici yetkisi artık şifreyle değil, Firestore'daki admins/<hesap UID> belgesiyle verilir.
 
 // Lig adı (ekranın üstünde görünür).
 export const LIG_ADI = "Aile Dünya Kupası Ligi";
