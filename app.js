@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=36";
-import { FIXTURES } from "./fixtures.js?v=36";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=36";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=36";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=36";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=37";
+import { FIXTURES } from "./fixtures.js?v=37";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=37";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=37";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=37";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -456,7 +456,9 @@ function matchCardHTML(m) {
   }
 
   const infoBtn = AI_ENABLED
-    ? `<button class="ai-info-btn" data-aid="${m.id}" title="Yapay zeka analizi" aria-label="Takım analizi">ℹ️</button>`
+    ? `<div class="ai-btns">` +
+      (locked ? "" : `<button class="ai-pred-btn" data-aid="${m.id}" title="Geçmişimize göre tahmin önerisi" aria-label="Tahmin önerisi">🎯</button>`) +
+      `<button class="ai-info-btn" data-aid="${m.id}" title="Yapay zeka analizi" aria-label="Takım analizi">ℹ️</button></div>`
     : "";
 
   return `
@@ -535,6 +537,8 @@ function renderMatches() {
     el.addEventListener("click", () => openPredict(el.dataset.id)));
   box.querySelectorAll(".ai-info-btn").forEach(el =>
     el.addEventListener("click", (e) => { e.stopPropagation(); openAiInfo(el.dataset.aid); }));
+  box.querySelectorAll(".ai-pred-btn").forEach(el =>
+    el.addEventListener("click", (e) => { e.stopPropagation(); openAiPredict(el.dataset.aid); }));
 }
 
 // ============================================================
@@ -686,6 +690,7 @@ async function openAiInfo(matchId) {
   if (!m) return;
 
   $("aiModal").classList.remove("hidden");
+  $("aiTitle").textContent = "🤖 Yapay Zeka Analizi";
   $("aiTeams").textContent = `${m.home} — ${m.away}`;
   $("aiTeams").dataset.mid = matchId;
   $("aiBody").innerHTML = `<div class="ai-loading"><div class="spinner"></div><p>Analiz hazırlanıyor…</p></div>`;
@@ -706,6 +711,74 @@ async function openAiInfo(matchId) {
     if (currentAiMatchId() === matchId) $("aiBody").innerHTML = `<p class="ai-comment">${esc(data.comment)}</p>`;
   } catch (e) {
     $("aiBody").innerHTML = `<p class="ai-error">Analiz alınamadı, birazdan tekrar dene. 😕</p>`;
+  }
+}
+
+// Bu iki takımın bitmiş maçları + senin ve ailenin tahminleri (isimsiz, kısa özet)
+function buildPredictHistory(m) {
+  const tour = tourOf(m);
+  const teams = new Set([m.home, m.away]);
+  const past = matches
+    .filter(x => x.finished && x.realHome != null && tourOf(x) === tour && (teams.has(x.home) || teams.has(x.away)))
+    .sort((a, b) => (b.kickoff || "").localeCompare(a.kickoff || ""))
+    .slice(0, 10);
+  const results = past.map(x => {
+    const preds = predictions.filter(p => p.matchId === x.id);
+    const mine = preds.find(p => p.uid === uid);
+    const fam = preds.length
+      ? `${(preds.reduce((s, p) => s + p.home, 0) / preds.length).toFixed(1)}-${(preds.reduce((s, p) => s + p.away, 0) / preds.length).toFixed(1)}`
+      : null;
+    return { home: x.home, away: x.away, real: `${x.realHome}-${x.realAway}`,
+             mine: mine ? `${mine.home}-${mine.away}` : null, family: fam };
+  });
+  // Genel isabet istatistiğim
+  let n = 0, exact = 0, outcome = 0;
+  for (const p of predictions.filter(p => p.uid === uid)) {
+    const x = matches.find(mm => mm.id === p.matchId);
+    if (!x || !x.finished || x.realHome == null) continue;
+    n++;
+    const sc = scorePred(p, x);
+    if (sc.exact) exact++;
+    if (sc.outcome) outcome++;
+  }
+  return { results, my: { n, exact, outcome } };
+}
+
+async function openAiPredict(matchId) {
+  const m = matches.find(x => x.id === matchId);
+  if (!m) return;
+  $("aiModal").classList.remove("hidden");
+  $("aiTitle").textContent = "🎯 Geçmişimize Göre Tahmin";
+  $("aiTeams").textContent = `${m.home} — ${m.away}`;
+  $("aiTeams").dataset.mid = matchId;
+  $("aiBody").innerHTML = `<div class="ai-loading"><div class="spinner"></div><p>Geçmiş tahminlerin inceleniyor…</p></div>`;
+
+  const key = `aip_${matchId}_${uid}`;
+  let cached = null;
+  try { cached = JSON.parse(sessionStorage.getItem(key) || "null"); } catch (e) {}
+  const show = (d) => {
+    if (currentAiMatchId() !== matchId) return;
+    const sc = d.score ? `<div class="ai-score">Önerilen skor: <b>${esc(d.score)}</b></div>` : "";
+    $("aiBody").innerHTML = sc + `<p class="ai-comment">${esc(d.comment)}</p>` +
+      `<p class="ai-note">Sadece bir fikir, karar senin. 😉</p>`;
+  };
+  if (cached && cached.comment) { show(cached); return; }
+
+  try {
+    const res = await fetch(AI_WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "predict", home: m.home, away: m.away,
+                             stage: displayStage(m.stage), history: buildPredictHistory(m) })
+    });
+    if (!res.ok) throw new Error("İstek başarısız");
+    const data = await res.json();
+    if (!data.comment) throw new Error("Boş cevap");
+    try { sessionStorage.setItem(key, JSON.stringify(data)); } catch (e) {}
+    show(data);
+  } catch (e) {
+    if (currentAiMatchId() === matchId)
+      $("aiBody").innerHTML = `<p class="ai-error">Öneri alınamadı, birazdan tekrar dene. 😕</p>`;
   }
 }
 

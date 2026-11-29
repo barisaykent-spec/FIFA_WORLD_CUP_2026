@@ -54,8 +54,27 @@ export default {
       return new Response(JSON.stringify({ error: "home/away gerekli." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
     }
 
-    const prompt =
-      `${stage ? stage + " maçı: " : ""}${home} - ${away}.\n` +
+    const mode = body.mode === "predict" ? "predict" : "intro";
+    // Tahmin modunda istemciden gelen kısa geçmiş özeti (sınırlandırılmış ve temizlenmiş)
+    let historyText = "";
+    if (mode === "predict" && body.history && typeof body.history === "object") {
+      const clip = (v, n) => String(v == null ? "-" : v).slice(0, n);
+      const rs = Array.isArray(body.history.results) ? body.history.results.slice(0, 10) : [];
+      historyText = rs.map(r =>
+        `${clip(r.home, 40)} - ${clip(r.away, 40)}: gerçek ${clip(r.real, 8)}, benim tahminim ${clip(r.mine, 8)}, ailenin ortalaması ${clip(r.family, 8)}`
+      ).join("\n");
+      const my = body.history.my || {};
+      historyText += `\nBenim genel isabetim: ${Number(my.n) || 0} bitmiş maçta ${Number(my.outcome) || 0} kez kazananı, ${Number(my.exact) || 0} kez tam skoru bildim.`;
+    }
+
+    const prompt = mode === "predict"
+      ? `${stage ? stage + " maçı: " : ""}${home} - ${away}.\n` +
+        `Aile içi eğlenceli bir tahmin ligi oynuyoruz. Aşağıda bu takımların uygulamada kayıtlı geçmiş maçları, benim ve ailenin bu maçlara yaptığı tahminler var:\n` +
+        `${historyText || "(henüz geçmiş veri yok)"}\n\n` +
+        `Bu verilere ve takımların genel durumuna bakarak, tahmin alışkanlıklarımdan (hangi skorları yazıyorum, ev sahibini mi seviyorum, çok gol mü yazıyorum) ` +
+        `kısa bir yorum yap ve bu maç için bir skor öner. Veri azsa bunu söyle, uydurma. 60-90 kelime, samimi Türkçe, bahis/oran dili yok. ` +
+        `Cevabın EN SON satırı sadece şu biçimde olsun: SKOR: 2-1 (ev sahibi-deplasman)`
+      : `${stage ? stage + " maçı: " : ""}${home} - ${away}.\n` +
       `Bu iki futbol takımını karşılaştıran, samimi ve eğlenceli bir yorum yaz. ` +
       `Oyun tarzları, güçlü/zayıf yönleri ve varsa aralarındaki rekabeti kısaca değerlendir. ` +
       `80-110 kelime, akıcı Türkçe. Kesin skor tahmini verme, bahis/oran dili kullanma — ` +
@@ -91,8 +110,13 @@ export default {
     }
 
     const data = await groqRes.json();
-    const comment = data.choices?.[0]?.message?.content?.trim() || "Yorum alınamadı, tekrar dene.";
+    let comment = data.choices?.[0]?.message?.content?.trim() || "Yorum alınamadı, tekrar dene.";
+    let score = null;
+    if (mode === "predict") {
+      const sm = /SKOR:\s*(\d{1,2})\s*[-–]\s*(\d{1,2})\s*$/im.exec(comment);
+      if (sm) { score = `${sm[1]}-${sm[2]}`; comment = comment.replace(sm[0], "").trim(); }
+    }
 
-    return new Response(JSON.stringify({ comment }), { headers: { ...cors, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ comment, score }), { headers: { ...cors, "Content-Type": "application/json" } });
   }
 };

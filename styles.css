@@ -204,14 +204,18 @@ main { padding: 16px 14px 100px; max-width: 640px; margin: 0 auto; }
   cursor: pointer; border: 1px solid var(--line);
   transition: border-color .15s ease, transform .07s ease, box-shadow .2s ease;
 }
-.ai-info-btn {
-  position: absolute; top: 10px; right: 10px; z-index: 2;
-  width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line);
+.ai-btns { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; gap: 6px; }
+.ai-info-btn, .ai-pred-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
   background: rgba(0,0,0,.35); color: var(--text); font-size: 13px; line-height: 1;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   padding: 0; backdrop-filter: blur(4px);
 }
 .ai-info-btn:hover { border-color: var(--blue); background: rgba(77,141,255,.18); }
+.ai-pred-btn:hover { border-color: var(--green); background: rgba(40,200,120,.18); }
+.ai-score { text-align: center; font-size: 15px; padding: 6px 0 10px; color: var(--muted); }
+.ai-score b { font-size: 22px; color: var(--text); margin-left: 6px; }
+.ai-note { text-align: center; font-size: 12px; color: var(--muted); padding-top: 6px; }
 .match:hover { border-color: rgba(200,255,0,.4); box-shadow: 0 12px 30px rgba(0,0,0,.35); transform: translateY(-1px); }
 .match:active { transform: scale(.995); }
 /* Son 24 saat içindeki maçlar: kalın, fosforlu neon yeşil çerçeve */
@@ -232,7 +236,7 @@ main { padding: 16px 14px 100px; max-width: 640px; margin: 0 auto; }
   padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 4px;
   box-shadow: 0 0 10px rgba(57,255,20,.7);
 }
-.match-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-right: 30px; }
+.match-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-right: 72px; }
 .match-stage { font-size: 11px; color: var(--muted); font-weight: 800; letter-spacing: .3px; text-transform: uppercase; }
 .match-time { font-size: 11px; color: var(--muted); font-weight: 600; }
 .match-time.provisional { color: var(--amber); }
