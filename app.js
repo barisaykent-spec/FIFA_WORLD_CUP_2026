@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=42";
-import { FIXTURES } from "./fixtures.js?v=42";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=42";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=42";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=42";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=43";
+import { FIXTURES } from "./fixtures.js?v=43";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=43";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=43";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=43";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -43,7 +43,7 @@ let myLeague = "aile";     // "aile" (özel) ya da "genel"; alanı olmayan eski 
 let isAnon = false;
 // Güvenlik kuralları yayınlanıp eski kayıtlara "league" alanı eklenince true yapılır:
 // o zaman sadece kendi liginin verisi indirilir (Aile Ligi gerçekten özel olur).
-const STRICT_QUERIES = false;
+const STRICT_QUERIES = true;
 const LEAGUE_NAMES = { aile: "🏠 Aile Ligi", genel: "🌍 Genel Lig" };
 const leagueOf = (u) => (u && u.league) || "aile";
 let activeFilter = "all";
