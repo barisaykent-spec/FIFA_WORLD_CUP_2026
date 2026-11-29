@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=37";
-import { FIXTURES } from "./fixtures.js?v=37";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=37";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=37";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=37";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=38";
+import { FIXTURES } from "./fixtures.js?v=38";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=38";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=38";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=38";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -182,6 +182,34 @@ async function saveName() {
 }
 
 // ============================================================
+//  Yenilikler ekranı: her kullanıcıya, yeni sürümde bir kez gösterilir.
+//  Yeni özellik eklenince NEWS_ID'yi değiştirip listeyi güncelle.
+// ============================================================
+const NEWS_ID = "2026-11-29";
+const NEWS_ITEMS = [
+  ["🏆", "Şampiyonlar Ligi ve Avrupa Ligi", "Galatasaray, Fenerbahçe ve Beşiktaş'ın Avrupa maçlarının tarih ve saatleri eklendi."],
+  ["🇹🇷", "Süper Lig 34. haftaya kadar", "Fikstür tamamlandı. Liste, aktif haftadan başlıyor, geçmiş haftalar en sonda."],
+  ["⏱️", "Tahmin süresi uzadı", "Maç başladıktan 5 dakika sonrasına kadar tahmin girebilirsin. Sonrasında süre biter."],
+  ["🎯", "Geçmişimize göre tahmin", "Maç kartındaki yeni 🎯 düğmesi, senin ve ailenin geçmiş tahminlerine bakıp skor önerir. ℹ️ düğmesi takımları tanıtmaya devam ediyor."],
+  ["🔔", "Hatırlatma bildirimleri", "Tahmin yapmadığın maçlar için bildirim yeniden çalışıyor."]
+];
+function showNewsOnce() {
+  let seen = null;
+  try { seen = localStorage.getItem("wc_news_seen"); } catch (e) {}
+  if (seen === NEWS_ID) return;
+  $("newsList").innerHTML = NEWS_ITEMS.map(([ic, t, d]) =>
+    `<li><span class="ni">${ic}</span><div><b>${esc(t)}</b><span class="nt">${esc(d)}</span></div></li>`).join("");
+  $("newsModal").classList.remove("hidden");
+  const close = () => {
+    $("newsModal").classList.add("hidden");
+    try { localStorage.setItem("wc_news_seen", NEWS_ID); } catch (e) {}
+  };
+  $("newsOkBtn").onclick = close;
+  $("newsClose").onclick = close;
+  $("newsModal").onclick = (e) => { if (e.target.id === "newsModal") close(); };
+}
+
+// ============================================================
 //  Uygulamayı başlat + canlı dinleyiciler
 // ============================================================
 function startApp() {
@@ -189,6 +217,7 @@ function startApp() {
   $("app").classList.remove("hidden");
   $("ligName").textContent = LIG_ADI;
   $("meName").textContent = myName;
+  showNewsOnce();
 
   // İsmimi her ihtimale karşı kaydet
   setDoc(doc(db, "users", uid), { name: myName, updatedAt: serverTimestamp() }, { merge:true });

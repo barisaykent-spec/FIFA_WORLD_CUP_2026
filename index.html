@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
 </head>
 <body>
   <!-- İsim girme ekranı -->
@@ -170,6 +170,16 @@
     </div>
   </div>
 
+  <!-- Yenilikler bilgilendirme ekranı -->
+  <div id="newsModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="modal-close" id="newsClose">✕</button>
+      <div class="ai-title">🆕 Neler Yeni?</div>
+      <ul id="newsList" class="news-list"></ul>
+      <button id="newsOkBtn" class="btn-primary" style="width:100%;margin-top:14px">Tamam, anladım</button>
+    </div>
+  </div>
+
   <!-- Yapay zeka maç analizi -->
   <div id="aiModal" class="modal hidden">
     <div class="modal-card">
@@ -180,6 +190,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=37"></script>
+  <script type="module" src="app.js?v=38"></script>
 </body>
 </html>
