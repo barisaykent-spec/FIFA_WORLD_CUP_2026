@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=44";
-import { FIXTURES } from "./fixtures.js?v=44";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=44";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=44";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=44";
+import { firebaseConfig, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=45";
+import { FIXTURES } from "./fixtures.js?v=45";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=45";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=45";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=45";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -292,13 +292,14 @@ async function saveName() {
 //  Yenilikler ekranı: her kullanıcıya, yeni sürümde bir kez gösterilir.
 //  Yeni özellik eklenince NEWS_ID'yi değiştirip listeyi güncelle.
 // ============================================================
-const NEWS_ID = "giris-ve-ligler-1";
+const NEWS_ID = "2026-11-29-son-guncellemeler";
 const NEWS_ITEMS = [
   ["🔐", "Google ile güvenli giriş", "Üstteki “Hesabını Google ile güvene al” düğmesiyle hesabını bağla; telefon değiştirsen de puanların kaybolmasın. Şifreni biz görmüyoruz: Google'ın kendi penceresinde giriyorsun. Bizde sadece adın ve tahminlerin saklanır, e-postan kimseye gösterilmez."],
-  ["🏠", "Aile Ligi ve 🌍 Genel Lig", "Mevcut oyuncular Aile Ligi'nde kalıyor, hiçbir şey değişmedi. Aile Ligi özel, davet koduyla girilir. Yeni gelenler Genel Lig'de yarışır."],
-  ["🎯", "Geçmişimize göre tahmin", "Maç kartındaki 🎯 düğmesi, senin ve ailenin geçmiş tahminlerine bakıp skor önerir. ℹ️ takımları tanıtmaya devam ediyor."],
-  ["⏱️", "Tahmin süresi uzadı", "Maç başladıktan 5 dakika sonrasına kadar tahmin girebilirsin."],
-  ["🏆", "Avrupa maçları ve Süper Lig", "Şampiyonlar Ligi, Avrupa Ligi ve Süper Lig 34. haftaya kadar tarih ve saatlerle güncel."]
+  ["🏠", "Aile Ligi ve 🌍 Genel Lig", "Mevcut oyuncular Aile Ligi'nde kalıyor, puanların ve tahminlerin aynen duruyor. Aile Ligi özel, sadece davet koduyla girilir. Yeni gelenler Genel Lig'de yarışır."],
+  ["🎯", "Geçmişimize göre tahmin", "Maç kartındaki 🎯 düğmesi, senin ve ailenin geçmiş tahminlerine bakıp bir skor önerir. ℹ️ düğmesi takımları tanıtmaya devam ediyor."],
+  ["⏱️", "Tahmin süresi uzadı", "Maç başladıktan 5 dakika sonrasına kadar tahmin girebilirsin. Süre bitince “Tahmin için verilen süre bitmiştir.” yazar."],
+  ["🏆", "Güncel fikstür", "Süper Lig 34. haftaya kadar, Şampiyonlar Ligi ve Avrupa Ligi tarih ve saatleriyle güncel. Liste aktif haftadan başlıyor, geçmiş haftalar en sonda. Saatler Türkiye saatidir."],
+  ["🔔", "Hatırlatma bildirimleri", "Tahmin yapmadığın maçlardan önce telefonuna bildirim gelir. Üstteki “Maç hatırlatmalarını aç” düğmesinden açabilirsin."]
 ];
 function showNewsOnce() {
   let seen = null;
