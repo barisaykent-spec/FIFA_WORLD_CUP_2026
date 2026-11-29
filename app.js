@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=35";
-import { FIXTURES } from "./fixtures.js?v=35";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=35";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=35";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=35";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=36";
+import { FIXTURES } from "./fixtures.js?v=36";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=36";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=36";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=36";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -69,7 +69,15 @@ function fmtDate(iso) {
   if (isNaN(d)) return iso;
   return d.toLocaleString("tr-TR", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" });
 }
+// Tahminler maç başladıktan 5 dakika sonrasına kadar girilebilir
+const PREDICT_GRACE_MS = 5 * 60 * 1000;
 function isLocked(m) {
+  if (m.finished) return true;
+  if (!m.kickoff) return false;
+  return new Date(m.kickoff).getTime() + PREDICT_GRACE_MS <= Date.now();
+}
+// Maç başladı mı? (tahmin süresinden bağımsız, "CANLI" göstermek için)
+function isStarted(m) {
   if (m.finished) return true;
   if (!m.kickoff) return false;
   return new Date(m.kickoff).getTime() <= Date.now();
@@ -395,7 +403,7 @@ function weekRank(stage, active) {
 function matchCardHTML(m) {
   const mp = myPred(m.id);
   const locked = isLocked(m);
-  const live = locked && !m.finished;
+  const live = isStarted(m) && !m.finished;
   const soon = isSoon(m.kickoff);
 
   let scoreHtml;
@@ -734,9 +742,9 @@ function refreshModal() {
   if (m.finished && m.realHome != null) {
     $("predKickoff").innerHTML = `Gerçek skor: <b>${m.realHome} - ${m.realAway}</b>` + (m.penalty ? ` 🥅 <b>(Penaltılar)</b>` : "");
   } else if (locked) {
-    $("predKickoff").textContent = "Maç başladı, tahminler kilitlendi.";
+    $("predKickoff").textContent = "Tahmin için verilen süre bitmiştir.";
   } else {
-    $("predKickoff").textContent = "Maç başlayınca tahminler kilitlenir.";
+    $("predKickoff").textContent = "Tahminler maç başladıktan 5 dakika sonra kapanır.";
   }
 
   $("predSaveBtn").style.display = locked ? "none" : "block";
@@ -765,7 +773,13 @@ function refreshModal() {
 
 async function savePrediction() {
   const m = matches.find(x => x.id === currentMatchId);
-  if (!m || isLocked(m)) { $("predMsg").textContent = ""; return; }
+  if (!m) return;
+  if (isLocked(m)) {
+    $("predMsg").style.color = "var(--red)";
+    $("predMsg").textContent = "Tahmin için verilen süre bitmiştir.";
+    refreshModal();
+    return;
+  }
   const h = parseInt($("predHomeScore").value, 10);
   const a = parseInt($("predAwayScore").value, 10);
   if (isNaN(h) || isNaN(a) || h < 0 || a < 0) {
