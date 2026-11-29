@@ -443,3 +443,15 @@ main { padding: 16px 14px 100px; max-width: 640px; margin: 0 auto; }
 .ai-loading p { color: var(--muted); font-size: 13px; }
 .ai-comment { font-size: 15px; line-height: 1.7; color: var(--text); padding: 4px 2px 8px; white-space: pre-wrap; }
 .ai-error { text-align: center; color: var(--red); font-size: 14px; padding: 20px 10px; }
+
+/* Giriş / lig seçimi */
+.legal { font-size: 11px !important; color: var(--muted); margin: 16px 0 0 !important; }
+.login-hint { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5;
+  background: rgba(255,176,0,.12); border: 1px solid rgba(255,176,0,.4); color: var(--amber); text-align: left; }
+.league-pick { display: flex; gap: 10px; margin: 4px 0 12px; }
+.lp { flex: 1; display: flex; gap: 8px; align-items: flex-start; text-align: left; padding: 10px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.04); }
+.lp input { width: auto !important; margin: 3px 0 0 !important; padding: 0 !important; }
+.lp b { display: block; font-size: 13px; }
+.lp small { color: var(--muted); font-size: 11px; }
+.lp:has(input:checked) { border-color: var(--accent); background: rgba(200,255,0,.08); }

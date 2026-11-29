@@ -1,19 +1,19 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=38";
-import { FIXTURES } from "./fixtures.js?v=38";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=38";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=38";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=38";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=39";
+import { FIXTURES } from "./fixtures.js?v=39";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=39";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=39";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=39";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, signInAnonymously, onAuthStateChanged
+  getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc,
-  onSnapshot, serverTimestamp, query
+  onSnapshot, serverTimestamp, query, deleteField
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getMessaging, getToken, onMessage, isSupported
@@ -36,7 +36,13 @@ let myName = localStorage.getItem("wc_name") || "";
 let isAdmin = localStorage.getItem("wc_admin") === "1";
 let matches = [];          // {id, ...}
 let predictions = [];      // {id, matchId, uid, name, home, away}
-let users = [];            // {id(uid), name}
+let users = [];            // {id(uid), name}  (sadece benim ligimdekiler)
+let allUsers = [];         // tüm kullanıcılar (lig ayrımı istemcide uygulanır)
+let allPredictions = [];   // tüm tahminler
+let myLeague = "aile";     // "aile" (özel) ya da "genel"; alanı olmayan eski kullanıcılar Aile Ligi'ndedir
+let isAnon = false;
+const LEAGUE_NAMES = { aile: "🏠 Aile Ligi", genel: "🌍 Genel Lig" };
+const leagueOf = (u) => (u && u.league) || "aile";
 let activeFilter = "all";
 let searchText = "";
 let currentMatchId = null;
@@ -141,42 +147,127 @@ const isKnockout = (m) => !!m && tourOf(m) === "wc" && !/grubu/i.test(m.stage ||
 //  Başlangıç
 // ============================================================
 onAuthStateChanged(auth, async (user) => {
-  if (!user) { signInAnonymously(auth).catch(showAuthError); return; }
+  if (!user) { showLoginGate(); return; }   // yeni ziyaretçi: Google ile girmeli
   uid = user.uid;
+  isAnon = user.isAnonymous;
 
-  if (!myName) {
-    // Daha önce kayıt olmuş olabilir
+  // Kayıtlı profil var mı? (eski anonim kullanıcılar da buradan devam eder)
+  let udata = null;
+  try {
     const snap = await getDoc(doc(db, "users", uid));
-    if (snap.exists() && snap.data().name) {
-      myName = snap.data().name;
-      localStorage.setItem("wc_name", myName);
-    }
+    if (snap.exists()) udata = snap.data();
+  } catch (e) { console.warn("Profil okunamadı:", e); }
+
+  if (udata && udata.name) {
+    myName = udata.name;
+    myLeague = leagueOf(udata);
+    localStorage.setItem("wc_name", myName);
+  } else if (isAnon && localStorage.getItem("wc_name")) {
+    // Eski anonim kullanıcı (profil belgesi yoksa bile): olduğu gibi Aile Ligi'nde devam
+    myName = localStorage.getItem("wc_name");
+    myLeague = "aile";
+  } else {
+    myName = "";
   }
 
+  $("loginGate").classList.add("hidden");
   if (!myName) {
     $("loader").classList.add("hidden");
+    // Google adından öneri
+    const first = (user.displayName || localStorage.getItem("wc_name") || "").split(" ")[0].slice(0, 20);
+    if (first && !$("nameInput").value) $("nameInput").value = first;
     $("nameGate").classList.remove("hidden");
   } else {
     startApp();
   }
 });
 
-function showAuthError(e) {
-  $("loaderText").innerHTML =
-    "Bağlanılamadı.<br>Firebase'de <b>Anonymous</b> girişi açık mı?<br><small>" + esc(e.message) + "</small>";
+// ---------- Google ile giriş ----------
+const googleProvider = new GoogleAuthProvider();
+// LinkedIn / Instagram / Facebook uygulama içi tarayıcıları Google girişini engeller
+const IN_APP_BROWSER = /LinkedInApp|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent);
+
+function showLoginGate() {
+  $("loader").classList.add("hidden");
+  $("loginTitle").textContent = LIG_ADI;
+  if (IN_APP_BROWSER) {
+    const h = $("loginHint");
+    h.textContent = "Google girişi bu uygulama içi tarayıcıda çalışmaz. Sağ üstteki ⋮ menüsünden “Tarayıcıda aç” (Chrome/Safari) seçip tekrar dene.";
+    h.classList.remove("hidden");
+  }
+  $("loginGate").classList.remove("hidden");
+}
+$("googleBtn").addEventListener("click", async () => {
+  $("loginError").textContent = "";
+  try {
+    await signInWithPopup(auth, googleProvider);   // başarılı olunca onAuthStateChanged devam eder
+  } catch (e) {
+    $("loginError").textContent = authErrorText(e);
+  }
+});
+function authErrorText(e) {
+  const c = (e && e.code) || "";
+  if (c.includes("popup-closed") || c.includes("cancelled")) return "Giriş iptal edildi.";
+  if (c.includes("popup-blocked")) return "Açılır pencere engellendi. Tarayıcı ayarından izin ver.";
+  if (c.includes("unauthorized-domain")) return "Bu adres Firebase'de yetkili değil (yönetici ayarı gerekli).";
+  if (c.includes("operation-not-allowed")) return "Google girişi henüz etkinleştirilmemiş (yönetici ayarı gerekli).";
+  if (c.includes("network")) return "Bağlantı sorunu. İnternetini kontrol et.";
+  return "Giriş yapılamadı. Biraz sonra tekrar dene.";
 }
 
-// ---------- İsim kaydı ----------
+// Eski anonim kullanıcıyı Google hesabına bağla (kimlik değişmez, puanlar korunur)
+async function linkGoogle() {
+  const b = $("linkBanner");
+  try {
+    await linkWithPopup(auth.currentUser, googleProvider);
+    isAnon = false;
+    b.classList.add("hidden");
+    alert("Hesabın Google'a bağlandı. Artık başka cihazdan da aynı hesapla girebilirsin. ✅");
+  } catch (e) {
+    if ((e.code || "").includes("credential-already-in-use")) {
+      if (confirm("Bu Google hesabı daha önce kayıtlı. O hesaba geçilsin mi?\n\nNot: Şu anki hesabındaki puan ve tahminler o hesaba taşınmaz.")) {
+        try {
+          const cred = GoogleAuthProvider.credentialFromError(e);
+          await signInWithCredential(auth, cred);
+          location.reload();
+        } catch (e2) { alert(authErrorText(e2)); }
+      }
+    } else if (!(e.code || "").includes("popup-closed")) {
+      alert(authErrorText(e));
+    }
+  }
+}
+
+// ---------- İsim + lig kaydı (yeni kullanıcılar) ----------
 $("gateTitle").textContent = LIG_ADI;
 $("nameSaveBtn").addEventListener("click", saveName);
 $("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
+document.querySelectorAll('input[name="leagueSel"]').forEach(r => r.addEventListener("change", () => {
+  const aile = document.querySelector('input[name="leagueSel"]:checked').value === "aile";
+  $("leagueCode").classList.toggle("hidden", !aile);
+}));
 
 async function saveName() {
   const name = $("nameInput").value.trim();
   if (name.length < 2) { $("nameError").textContent = "Lütfen en az 2 harfli bir isim yaz."; return; }
+  const league = document.querySelector('input[name="leagueSel"]:checked').value;
+  const code = $("leagueCode").value.trim();
+  if (league === "aile" && !code) { $("nameError").textContent = "Aile Ligi için davet kodunu yaz."; return; }
+  $("nameError").textContent = "";
+  try {
+    const data = { name, league, updatedAt: serverTimestamp() };
+    if (league === "aile") data.joinCode = code;   // sunucu kuralı doğrular, sonra silinir
+    await setDoc(doc(db, "users", uid), data, { merge: true });
+    if (league === "aile") await setDoc(doc(db, "users", uid), { joinCode: deleteField() }, { merge: true });
+  } catch (e) {
+    $("nameError").textContent = league === "aile"
+      ? "Davet kodu yanlış ya da bağlantı sorunu var."
+      : "Kaydedilemedi. Biraz sonra tekrar dene.";
+    return;
+  }
   myName = name;
+  myLeague = league;
   localStorage.setItem("wc_name", name);
-  await setDoc(doc(db, "users", uid), { name, updatedAt: serverTimestamp() }, { merge:true });
   $("nameGate").classList.add("hidden");
   startApp();
 }
@@ -216,11 +307,18 @@ function startApp() {
   $("loader").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("ligName").textContent = LIG_ADI;
-  $("meName").textContent = myName;
+  $("meName").textContent = `${myName} · ${LEAGUE_NAMES[myLeague] || ""}`;
   showNewsOnce();
 
-  // İsmimi her ihtimale karşı kaydet
-  setDoc(doc(db, "users", uid), { name: myName, updatedAt: serverTimestamp() }, { merge:true });
+  // Anonim (eski) hesap: Google'a bağlama daveti
+  if (isAnon) {
+    $("linkBanner").classList.remove("hidden");
+    $("linkBanner").addEventListener("click", linkGoogle);
+  }
+
+  // İsmimi ve ligimi her ihtimale karşı kaydet (eski kullanıcılara lig alanı böyle eklenir)
+  setDoc(doc(db, "users", uid), { name: myName, league: myLeague, updatedAt: serverTimestamp() }, { merge:true })
+    .catch(e => console.warn("Profil kaydedilemedi:", e));
 
   onSnapshot(query(collection(db, "matches")), (snap) => {
     matches = snap.docs.map(d => ({ id:d.id, ...d.data() }));
@@ -235,14 +333,18 @@ function startApp() {
   });
 
   onSnapshot(query(collection(db, "predictions")), (snap) => {
-    predictions = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    allPredictions = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    applyLeagueFilter();
+    selfBackfillLeague();
     renderMatches(); renderLeaderboard(); renderAdminUsers();
     if (currentMatchId) refreshModal();
   });
 
   onSnapshot(query(collection(db, "users")), (snap) => {
-    users = snap.docs.map(d => ({ id:d.id, ...d.data() }));
-    renderLeaderboard(); renderAdminUsers();
+    allUsers = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    applyLeagueFilter();
+    renderMatches(); renderLeaderboard(); renderAdminUsers();
+    if (currentMatchId) refreshModal();
   });
 
   setupTabs();
@@ -253,6 +355,25 @@ function startApp() {
   setupAiModal();
   setupNotifications();
   if (isAdmin) showAdminPanel();
+}
+
+// Sadece kendi ligimdeki oyuncuları ve onların tahminlerini göster
+function applyLeagueFilter() {
+  users = allUsers.filter(u => leagueOf(u) === myLeague);
+  const ids = new Set(users.map(u => u.id));
+  predictions = allPredictions.filter(p => ids.has(p.uid));
+}
+
+// Benim eski tahminlerime lig alanını ekle (bir kez; sunucu kurallarına hazırlık)
+let backfilled = false;
+function selfBackfillLeague() {
+  if (backfilled || !uid) return;
+  backfilled = true;
+  for (const p of allPredictions) {
+    if (p.uid === uid && !p.league) {
+      setDoc(doc(db, "predictions", p.id), { league: myLeague }, { merge: true }).catch(() => {});
+    }
+  }
 }
 
 // Turnuva geçiş anahtarı (Dünya Kupası / Süper Lig)
@@ -891,7 +1012,7 @@ async function savePrediction() {
   }
   const penalty = isKnockout(m) && $("predPenalty").checked;
   await setDoc(doc(db, "predictions", `${m.id}_${uid}`), {
-    matchId: m.id, uid, name: myName, home: h, away: a, penalty, ts: serverTimestamp()
+    matchId: m.id, uid, name: myName, league: myLeague, home: h, away: a, penalty, ts: serverTimestamp()
   });
   $("predMsg").style.color = "var(--green)";
   $("predMsg").textContent = "Tahminin kaydedildi! ✓";
@@ -957,7 +1078,7 @@ async function loadFixtures() {
   const snap = await getDocs(collection(db, "matches"));
   for (const d of snap.docs) {
     if (d.id.startsWith("fx") && !wanted.has(d.id) && tourOf(d.data()) === "wc") {
-      const preds = predictions.filter(p => p.matchId === d.id);
+      const preds = allPredictions.filter(p => p.matchId === d.id);
       for (const p of preds) await deleteDoc(doc(db, "predictions", p.id));
       await deleteDoc(doc(db, "matches", d.id));
       removed++;
@@ -983,7 +1104,7 @@ async function loadFixturesSL() {
   const snap = await getDocs(collection(db, "matches"));
   for (const d of snap.docs) {
     if (d.id.startsWith("fxsl_") && !wanted.has(d.id) && tourOf(d.data()) === "sl") {
-      const preds = predictions.filter(p => p.matchId === d.id);
+      const preds = allPredictions.filter(p => p.matchId === d.id);
       for (const p of preds) await deleteDoc(doc(db, "predictions", p.id));
       await deleteDoc(doc(db, "matches", d.id));
       removed++;
@@ -1009,7 +1130,7 @@ async function loadFixturesUCL() {
   const snap = await getDocs(collection(db, "matches"));
   for (const d of snap.docs) {
     if (d.id.startsWith("fxucl_") && !wanted.has(d.id) && tourOf(d.data()) === "ucl") {
-      const preds = predictions.filter(p => p.matchId === d.id);
+      const preds = allPredictions.filter(p => p.matchId === d.id);
       for (const p of preds) await deleteDoc(doc(db, "predictions", p.id));
       await deleteDoc(doc(db, "matches", d.id));
       removed++;
@@ -1035,7 +1156,7 @@ async function loadFixturesUEL() {
   const snap = await getDocs(collection(db, "matches"));
   for (const d of snap.docs) {
     if (d.id.startsWith("fxuel_") && !wanted.has(d.id) && tourOf(d.data()) === "uel") {
-      const preds = predictions.filter(p => p.matchId === d.id);
+      const preds = allPredictions.filter(p => p.matchId === d.id);
       for (const p of preds) await deleteDoc(doc(db, "predictions", p.id));
       await deleteDoc(doc(db, "matches", d.id));
       removed++;
@@ -1094,7 +1215,7 @@ function renderAdminMatches() {
       if (!confirm("Bu maç ve tüm tahminleri silinsin mi?")) return;
       await deleteDoc(doc(db, "matches", id));
       // İlgili tahminleri de sil
-      const preds = predictions.filter(p => p.matchId === id);
+      const preds = allPredictions.filter(p => p.matchId === id);
       for (const p of preds) await deleteDoc(doc(db, "predictions", p.id));
       adminMsg("Maç silindi.", false);
     });
@@ -1126,7 +1247,7 @@ function renderAdminUsers() {
       const id = el.dataset.id;
       const u = users.find(x => x.id === id);
       if (!confirm(`"${u?.name || "?"}" oyuncusu ve tüm tahminleri silinsin mi?`)) return;
-      const preds = predictions.filter(p => p.uid === id);
+      const preds = allPredictions.filter(p => p.uid === id);
       for (const p of preds) await deleteDoc(doc(db, "predictions", p.id));
       await deleteDoc(doc(db, "users", id));
       adminMsg("Oyuncu silindi.", false);

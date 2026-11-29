@@ -9,9 +9,22 @@
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="stylesheet" href="styles.css?v=38" />
+  <link rel="stylesheet" href="styles.css?v=39" />
 </head>
 <body>
+  <!-- Giriş ekranı (Google) -->
+  <div id="loginGate" class="gate hidden">
+    <div class="gate-card">
+      <div class="trophy">🏆</div>
+      <h1 id="loginTitle">Tahmin Ligi</h1>
+      <p>Maçlara skor tahmini yap, arkadaşlarınla yarış. Bahis yok, sadece eğlence! ⚽</p>
+      <button id="googleBtn" class="btn-primary">Google ile Giriş Yap</button>
+      <div id="loginHint" class="login-hint hidden"></div>
+      <div id="loginError" class="error"></div>
+      <p class="legal">Giriş yaparak yalnızca adın ve tahminlerin saklanır. E-posta adresin diğer oyunculara gösterilmez.</p>
+    </div>
+  </div>
+
   <!-- İsim girme ekranı -->
   <div id="nameGate" class="gate hidden">
     <div class="gate-card">
@@ -19,6 +32,13 @@
       <h1 id="gateTitle">Tahmin Ligi</h1>
       <p>Lige katılmak için adını yaz. Sıralamada bu isimle görüneceksin.</p>
       <input id="nameInput" type="text" maxlength="20" placeholder="Adın (örn. Barış)" />
+      <div class="league-pick">
+        <label class="lp"><input type="radio" name="leagueSel" value="genel" checked />
+          <span><b>🌍 Genel Lig</b><small>Herkese açık</small></span></label>
+        <label class="lp"><input type="radio" name="leagueSel" value="aile" />
+          <span><b>🏠 Aile Ligi</b><small>Davet kodu gerekir</small></span></label>
+      </div>
+      <input id="leagueCode" class="hidden" type="text" maxlength="40" placeholder="Davet kodu" autocomplete="off" />
       <button id="nameSaveBtn" class="btn-primary">Lige Katıl</button>
       <div id="nameError" class="error"></div>
     </div>
@@ -44,6 +64,7 @@
 
     <!-- Turnuva geçişi: Dünya Kupası / Süper Lig -->
     <div id="tourSwitch" class="tour-switch"></div>
+    <button id="linkBanner" class="notif-banner hidden">🔐 Hesabını Google ile güvene al (telefon değiştirsen de puanların kaybolmasın)</button>
 
     <main>
       <!-- MAÇLAR -->
@@ -190,6 +211,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=38"></script>
+  <script type="module" src="app.js?v=39"></script>
 </body>
 </html>
