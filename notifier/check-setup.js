@@ -19,6 +19,12 @@ const db = admin.firestore();
   console.log("Toplam Auth kullanıcısı:", list.users.length,
     "| Google bağlı:", list.users.filter(u => u.providerData.some(p => p.providerId === "google.com")).length);
   const us = await db.collection("users").get();
+  const nameOf = Object.fromEntries(us.docs.map(d => [d.id, d.data().name + " (" + (d.data().league || "-") + ")"]));
+  for (const u of list.users.filter(u => u.providerData.some(p => p.providerId === "google.com"))) {
+    console.log("Google bağlı hesap UID:", u.uid, "| profil:", nameOf[u.uid] || "profil belgesi yok");
+  }
+  for (const d of ad.docs) console.log("admins UID profili:", nameOf[d.id] || "profil belgesi yok");
+  console.log("Profilli kullanıcılar:", Object.entries(nameOf).map(([k, v]) => k.slice(0, 6) + "…=" + v).join("; "));
   console.log("users belgeleri:", us.size, "| lig alanı olmayan:", us.docs.filter(d => !d.data().league).length);
   process.exit(0);
 })().catch(e => { console.error("Hata:", e.message); process.exit(1); });
