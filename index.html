@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="stylesheet" href="styles.css?v=41" />
+  <link rel="stylesheet" href="styles.css?v=42" />
 </head>
 <body>
   <!-- Giriş ekranı (Google) -->
@@ -21,7 +21,7 @@
       <button id="googleBtn" class="btn-primary">Google ile Giriş Yap</button>
       <div id="loginHint" class="login-hint hidden"></div>
       <div id="loginError" class="error"></div>
-      <p class="legal">Giriş yaparak yalnızca adın ve tahminlerin saklanır. E-posta adresin diğer oyunculara gösterilmez.</p>
+      <p class="legal">🔒 Şifreni biz görmüyoruz: Google'ın kendi penceresinde giriyorsun. Bizde yalnızca adın ve tahminlerin saklanır; e-posta adresin diğer oyunculara gösterilmez.</p>
     </div>
   </div>
 
@@ -129,6 +129,7 @@
             <button id="loadFixturesSLBtn" class="btn-ghost">⚽ Süper Lig Fikstürünü Yükle / Güncelle</button>
             <button id="loadFixturesUCLBtn" class="btn-ghost">⭐ Şampiyonlar Ligi Fikstürünü Yükle / Güncelle</button>
             <button id="loadFixturesUELBtn" class="btn-ghost">🟠 Avrupa Ligi Fikstürünü Yükle / Güncelle</button>
+            <button id="backfillLeagueBtn" class="btn-ghost">🏷️ Eski kayıtlara lig alanı ekle (tek seferlik)</button>
             <div id="adminMsg" class="ok-msg"></div>
           </div>
 
@@ -211,6 +212,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=41"></script>
+  <script type="module" src="app.js?v=42"></script>
 </body>
 </html>

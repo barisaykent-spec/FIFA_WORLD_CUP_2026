@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=41";
-import { FIXTURES } from "./fixtures.js?v=41";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=41";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=41";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=41";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=42";
+import { FIXTURES } from "./fixtures.js?v=42";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=42";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=42";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=42";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -13,7 +13,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc,
-  onSnapshot, serverTimestamp, query, deleteField
+  onSnapshot, serverTimestamp, query, deleteField, where, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getMessaging, getToken, onMessage, isSupported
@@ -41,6 +41,9 @@ let allUsers = [];         // tüm kullanıcılar (lig ayrımı istemcide uygula
 let allPredictions = [];   // tüm tahminler
 let myLeague = "aile";     // "aile" (özel) ya da "genel"; alanı olmayan eski kullanıcılar Aile Ligi'ndedir
 let isAnon = false;
+// Güvenlik kuralları yayınlanıp eski kayıtlara "league" alanı eklenince true yapılır:
+// o zaman sadece kendi liginin verisi indirilir (Aile Ligi gerçekten özel olur).
+const STRICT_QUERIES = false;
 const LEAGUE_NAMES = { aile: "🏠 Aile Ligi", genel: "🌍 Genel Lig" };
 const leagueOf = (u) => (u && u.league) || "aile";
 let activeFilter = "all";
@@ -69,9 +72,19 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
+// Maç saatleri Türkiye saati (TSİ) olarak saklanır ("2026-12-12T19:00"). Saat dilimi yazılı
+// değilse +03:00 kabul edilir; böylece yurt dışındaki oyuncular için de doğru hesaplanır.
+function kickoffMs(iso) {
+  if (!iso) return NaN;
+  const s = String(iso);
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : (s.length === 16 ? s + ":00+03:00" : s + "+03:00")).getTime();
+}
+// Sunucu kuralları için gerçek zaman damgası (boşsa null)
+function tsOf(iso) { const t = kickoffMs(iso); return isNaN(t) ? null : Timestamp.fromMillis(t); }
+
 function fmtDate(iso) {
   if (!iso) return "";
-  const d = new Date(iso);
+  const d = new Date(kickoffMs(iso));
   if (isNaN(d)) return iso;
   return d.toLocaleString("tr-TR", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" });
 }
@@ -80,18 +93,18 @@ const PREDICT_GRACE_MS = 5 * 60 * 1000;
 function isLocked(m) {
   if (m.finished) return true;
   if (!m.kickoff) return false;
-  return new Date(m.kickoff).getTime() + PREDICT_GRACE_MS <= Date.now();
+  return kickoffMs(m.kickoff) + PREDICT_GRACE_MS <= Date.now();
 }
 // Maç başladı mı? (tahmin süresinden bağımsız, "CANLI" göstermek için)
 function isStarted(m) {
   if (m.finished) return true;
   if (!m.kickoff) return false;
-  return new Date(m.kickoff).getTime() <= Date.now();
+  return kickoffMs(m.kickoff) <= Date.now();
 }
 // Maç önümüzdeki 24 saat içinde mi başlıyor? (gece maçlarını kaçırmamak için)
 function isSoon(iso) {
   if (!iso) return false;
-  const t = new Date(iso).getTime();
+  const t = kickoffMs(iso);
   if (isNaN(t)) return false;
   const diff = t - Date.now();
   return diff >= 0 && diff <= 24 * 60 * 60 * 1000;
@@ -278,13 +291,13 @@ async function saveName() {
 //  Yenilikler ekranı: her kullanıcıya, yeni sürümde bir kez gösterilir.
 //  Yeni özellik eklenince NEWS_ID'yi değiştirip listeyi güncelle.
 // ============================================================
-const NEWS_ID = "2026-11-29";
+const NEWS_ID = "giris-ve-ligler-1";
 const NEWS_ITEMS = [
-  ["🏆", "Şampiyonlar Ligi ve Avrupa Ligi", "Galatasaray, Fenerbahçe ve Beşiktaş'ın Avrupa maçlarının tarih ve saatleri eklendi."],
-  ["🇹🇷", "Süper Lig 34. haftaya kadar", "Fikstür tamamlandı. Liste, aktif haftadan başlıyor, geçmiş haftalar en sonda."],
-  ["⏱️", "Tahmin süresi uzadı", "Maç başladıktan 5 dakika sonrasına kadar tahmin girebilirsin. Sonrasında süre biter."],
-  ["🎯", "Geçmişimize göre tahmin", "Maç kartındaki yeni 🎯 düğmesi, senin ve ailenin geçmiş tahminlerine bakıp skor önerir. ℹ️ düğmesi takımları tanıtmaya devam ediyor."],
-  ["🔔", "Hatırlatma bildirimleri", "Tahmin yapmadığın maçlar için bildirim yeniden çalışıyor."]
+  ["🔐", "Google ile güvenli giriş", "Üstteki “Hesabını Google ile güvene al” düğmesiyle hesabını bağla; telefon değiştirsen de puanların kaybolmasın. Şifreni biz görmüyoruz: Google'ın kendi penceresinde giriyorsun. Bizde sadece adın ve tahminlerin saklanır, e-postan kimseye gösterilmez."],
+  ["🏠", "Aile Ligi ve 🌍 Genel Lig", "Mevcut oyuncular Aile Ligi'nde kalıyor, hiçbir şey değişmedi. Aile Ligi özel, davet koduyla girilir. Yeni gelenler Genel Lig'de yarışır."],
+  ["🎯", "Geçmişimize göre tahmin", "Maç kartındaki 🎯 düğmesi, senin ve ailenin geçmiş tahminlerine bakıp skor önerir. ℹ️ takımları tanıtmaya devam ediyor."],
+  ["⏱️", "Tahmin süresi uzadı", "Maç başladıktan 5 dakika sonrasına kadar tahmin girebilirsin."],
+  ["🏆", "Avrupa maçları ve Süper Lig", "Şampiyonlar Ligi, Avrupa Ligi ve Süper Lig 34. haftaya kadar tarih ve saatlerle güncel."]
 ];
 function showNewsOnce() {
   let seen = null;
@@ -335,7 +348,7 @@ function startApp() {
     if (currentMatchId) refreshModal();
   });
 
-  onSnapshot(query(collection(db, "predictions")), (snap) => {
+  onSnapshot(leagueQ("predictions"), (snap) => {
     allPredictions = snap.docs.map(d => ({ id:d.id, ...d.data() }));
     applyLeagueFilter();
     selfBackfillLeague();
@@ -343,7 +356,7 @@ function startApp() {
     if (currentMatchId) refreshModal();
   });
 
-  onSnapshot(query(collection(db, "users")), (snap) => {
+  onSnapshot(leagueQ("users"), (snap) => {
     allUsers = snap.docs.map(d => ({ id:d.id, ...d.data() }));
     applyLeagueFilter();
     renderMatches(); renderLeaderboard(); renderAdminUsers();
@@ -358,7 +371,15 @@ function startApp() {
   setupAiModal();
   setupNotifications();
   if (isAdmin) showAdminPanel();
+  // Yönetici hesabı mı? (admins/{uid} belgesi varsa — şifresiz, hesaba bağlı yetki)
+  getDoc(doc(db, "admins", uid)).then(s => {
+    if (s.exists() && !isAdmin) { isAdmin = true; showAdminPanel(); }
+  }).catch(() => {});
 }
+
+const leagueQ = (col) => STRICT_QUERIES
+  ? query(collection(db, col), where("league", "==", myLeague))
+  : query(collection(db, col));
 
 // Sadece kendi ligimdeki oyuncuları ve onların tahminlerini göster
 function applyLeagueFilter() {
@@ -534,7 +555,7 @@ function activeWeekOf(list) {
   for (const m of list) {
     const w = weekNum(m.stage);
     if (w == null || m.finished || !m.kickoff) continue;
-    const t = new Date(m.kickoff).getTime();
+    const t = kickoffMs(m.kickoff);
     if (!isNaN(t) && t >= now && (best == null || w < best)) best = w;
   }
   if (best != null) return best;
@@ -1045,6 +1066,7 @@ function setupAdmin() {
   $("loadFixturesSLBtn").addEventListener("click", loadFixturesSL);
   if ($("loadFixturesUCLBtn")) $("loadFixturesUCLBtn").addEventListener("click", loadFixturesUCL);
   if ($("loadFixturesUELBtn")) $("loadFixturesUELBtn").addEventListener("click", loadFixturesUEL);
+  if ($("backfillLeagueBtn")) $("backfillLeagueBtn").addEventListener("click", backfillLeagues);
 }
 
 function showAdminPanel() {
@@ -1064,7 +1086,7 @@ async function addMatch() {
   if (!home || !away) { adminMsg("Ev sahibi ve deplasman gerekli.", true); return; }
   const id = "m_" + Date.now() + "_" + Math.random().toString(36).slice(2,7);
   await setDoc(doc(db, "matches", id), {
-    home, away, stage, kickoff, tournament, finished:false, realHome:null, realAway:null
+    home, away, stage, kickoff, kickoffTs: tsOf(kickoff), tournament, finished:false, realHome:null, realAway:null
   });
   $("newHome").value = ""; $("newAway").value = ""; $("newStage").value = ""; $("newKickoff").value = "";
   const tName = (TOURNAMENTS.find(t => t.id === tournament) || {}).name || "";
@@ -1091,10 +1113,29 @@ async function loadFixtures() {
   // Maçları ekle / güncelle — girilen gerçek skorlara dokunmaz (merge). Bu fikstür Dünya Kupası'dır.
   for (const [id, f] of wanted) {
     await setDoc(doc(db, "matches", id),
-      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", tournament: "wc" },
+      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", kickoffTs: tsOf(f.kickoff), tournament: "wc" },
       { merge: true });
   }
   adminMsg(`${wanted.size} maç güncellendi${removed ? `, ${removed} eski temizlendi` : ""} ✓`, false);
+}
+
+// Eski kayıtlara lig alanı ekle (alanı olmayan herkes Aile Ligi'ndendir)
+async function backfillLeagues() {
+  adminMsg("Taranıyor…", false);
+  const lg = {};
+  let nu = 0, np = 0;
+  const us = await getDocs(collection(db, "users"));
+  for (const d of us.docs) {
+    const x = d.data();
+    lg[d.id] = x.league || "aile";
+    if (!x.league) { await setDoc(d.ref, { league: "aile" }, { merge: true }); nu++; }
+  }
+  const ps = await getDocs(collection(db, "predictions"));
+  for (const d of ps.docs) {
+    const x = d.data();
+    if (!x.league) { await setDoc(d.ref, { league: lg[x.uid] || "aile" }, { merge: true }); np++; }
+  }
+  adminMsg(`Lig alanı eklendi: ${nu} oyuncu, ${np} tahmin ✓`, false);
 }
 
 async function loadFixturesSL() {
@@ -1117,7 +1158,7 @@ async function loadFixturesSL() {
   // Maçları ekle / güncelle — girilen gerçek skorlara dokunmaz (merge). Bu fikstür Süper Lig'dir.
   for (const [id, f] of wanted) {
     await setDoc(doc(db, "matches", id),
-      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", tournament: "sl" },
+      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", kickoffTs: tsOf(f.kickoff), tournament: "sl" },
       { merge: true });
   }
   adminMsg(`${wanted.size} Süper Lig maçı güncellendi${removed ? `, ${removed} eski temizlendi` : ""} ✓`, false);
@@ -1143,7 +1184,7 @@ async function loadFixturesUCL() {
   // Maçları ekle / güncelle — girilen gerçek skorlara dokunmaz (merge). Bu fikstür Şampiyonlar Ligi'dir.
   for (const [id, f] of wanted) {
     await setDoc(doc(db, "matches", id),
-      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", tournament: "ucl" },
+      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", kickoffTs: tsOf(f.kickoff), tournament: "ucl" },
       { merge: true });
   }
   adminMsg(`${wanted.size} Şampiyonlar Ligi maçı güncellendi${removed ? `, ${removed} eski temizlendi` : ""} ✓`, false);
@@ -1169,7 +1210,7 @@ async function loadFixturesUEL() {
   // Maçları ekle / güncelle — girilen gerçek skorlara dokunmaz (merge). Bu fikstür Avrupa Ligi'dir.
   for (const [id, f] of wanted) {
     await setDoc(doc(db, "matches", id),
-      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", tournament: "uel" },
+      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", kickoffTs: tsOf(f.kickoff), tournament: "uel" },
       { merge: true });
   }
   adminMsg(`${wanted.size} Avrupa Ligi maçı güncellendi${removed ? `, ${removed} eski temizlendi` : ""} ✓`, false);

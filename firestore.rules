@@ -1,0 +1,114 @@
+rules_version = '2';
+// ============================================================
+//  Tahmin Ligi — Firestore güvenlik kuralları
+//  Firebase konsolu → Firestore Database → Rules sekmesine yapıştırılır.
+//
+//  Önce yapılması gerekenler (bkz. README / sohbet notları):
+//   1) Konsolda  config/aile  belgesi: alan "code" (string) = Aile Ligi davet kodu
+//   2) Konsolda  admins/<senin Google UID'in>  belgesi (içi boş olabilir)
+//   3) Yönetici panelinden "Eski kayıtlara lig alanı ekle" butonuna bas
+//   4) app.js'de STRICT_QUERIES = true yapılıp yayınlandıktan sonra bu kuralları yayınla
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn()  { return request.auth != null; }
+    function isAdmin()   { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function myUserDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    // Alanı olmayan eski kullanıcılar Aile Ligi'ndedir
+    function myLeague()  { return myUserDoc().data.get('league', 'aile'); }
+
+    // ---- Yönetici ve ayar belgeleri: istemci sadece kendi admin belgesini görebilir ----
+    match /admins/{id} {
+      allow get: if signedIn() && request.auth.uid == id;
+      allow list, write: if false;
+    }
+    match /config/{id} {
+      allow read, write: if false;   // davet kodu sadece kurallar tarafından okunur
+    }
+
+    // ---- Kullanıcılar ----
+    match /users/{id} {
+      allow get: if signedIn() && (request.auth.uid == id || isAdmin()
+                    || resource.data.league == myLeague());
+      allow list: if signedIn() && (isAdmin() || resource.data.league == myLeague());
+
+      function validName() {
+        return request.resource.data.name is string
+            && request.resource.data.name.size() >= 2
+            && request.resource.data.name.size() <= 20;
+      }
+      function validKeys() {
+        return request.resource.data.keys().hasOnly(['name', 'league', 'joinCode', 'updatedAt']);
+      }
+      // Yeni kayıt: Genel Lig serbest; Aile Ligi için doğru davet kodu şart
+      allow create: if signedIn() && request.auth.uid == id && validName() && validKeys()
+                    && (request.resource.data.league == 'genel'
+                        || (request.resource.data.league == 'aile'
+                            && request.resource.data.joinCode ==
+                               get(/databases/$(database)/documents/config/aile).data.code));
+      // Güncelleme: lig değiştirilemez (eski kullanıcıda alan yoksa Aile Ligi eklenebilir)
+      allow update: if signedIn() && request.auth.uid == id && validName() && validKeys()
+                    && (request.resource.data.league == resource.data.get('league', request.resource.data.league)
+                        || (!('league' in resource.data) && request.resource.data.league == 'aile'));
+      allow update, delete: if isAdmin();
+    }
+
+    // ---- Maçlar: herkes okur, sadece yönetici yazar (yapay zeka yorumu hariç) ----
+    match /matches/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      allow update: if signedIn()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aiComment'])
+                    && request.resource.data.aiComment is string
+                    && request.resource.data.aiComment.size() < 3000;
+    }
+
+    // ---- Tahminler ----
+    match /predictions/{id} {
+      allow get: if signedIn() && (isAdmin() || resource.data.league == myLeague());
+      allow list: if signedIn() && (isAdmin() || resource.data.league == myLeague());
+
+      function m() { return get(/databases/$(database)/documents/matches/$(request.resource.data.matchId)).data; }
+      // Süre: maç başladıktan 5 dk sonrasına kadar (kickoffTs yoksa süre kısıtı yok), bitmiş maça yazılamaz
+      function open() {
+        return m().get('finished', false) == false
+            && (m().get('kickoffTs', null) == null
+                || request.time < m().kickoffTs + duration.value(5, 'm'));
+      }
+      function validPred() {
+        let d = request.resource.data;
+        return d.uid == request.auth.uid
+            && id == d.matchId + '_' + request.auth.uid
+            && d.league == myLeague()
+            && d.home is int && d.away is int && d.home >= 0 && d.away >= 0 && d.home <= 30 && d.away <= 30
+            && d.name is string && d.name.size() <= 20
+            && d.keys().hasOnly(['matchId', 'uid', 'name', 'league', 'home', 'away', 'penalty', 'ts']);
+      }
+      allow create, update: if signedIn() && validPred() && open();
+      // Sadece lig alanı eklenen eski kayıtlar (kendi tahminim, süre kontrolü olmadan)
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['league'])
+                    && request.resource.data.league == myLeague();
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    // ---- Bildirim jetonları: herkes kendisininkini yazar; okuma sadece yönetici ----
+    match /fcmTokens/{id} {
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow read: if isAdmin();
+    }
+
+    // ---- Hatırlatma kayıtları: yalnızca sunucu betiği (Admin SDK kuralları aşar) ----
+    match /reminders/{id} {
+      allow read, write: if false;
+    }
+
+    // Geri kalan her şey kapalı
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

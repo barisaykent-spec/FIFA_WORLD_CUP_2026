@@ -52,7 +52,9 @@ const messaging = admin.messaging();
   matchesSnap.forEach((d) => {
     const m = d.data();
     if (m.finished || !m.kickoff) return;
-    const t = new Date(m.kickoff).getTime();
+    // Saat TSİ olarak saklanır; saat dilimi yazılı değilse +03:00 kabul et (runner UTC'de çalışır)
+    const ks = String(m.kickoff);
+    const t = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(ks) ? ks : (ks.length === 16 ? ks + ":00+03:00" : ks + "+03:00")).getTime();
     if (isNaN(t)) return;
     const diff = t - now;
     if (diff >= 0 && diff <= WINDOW_MS) soon.push({ id: d.id, ...m });
