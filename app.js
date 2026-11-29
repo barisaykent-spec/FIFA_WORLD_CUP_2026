@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=39";
-import { FIXTURES } from "./fixtures.js?v=39";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=39";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=39";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=39";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=40";
+import { FIXTURES } from "./fixtures.js?v=40";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=40";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=40";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=40";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -202,7 +202,7 @@ $("googleBtn").addEventListener("click", async () => {
   try {
     await signInWithPopup(auth, googleProvider);   // başarılı olunca onAuthStateChanged devam eder
   } catch (e) {
-    $("loginError").textContent = authErrorText(e);
+    $("loginError").textContent = authErrFull(e).replace(/\n+/g, " ");
   }
 });
 function authErrorText(e) {
@@ -214,6 +214,8 @@ function authErrorText(e) {
   if (c.includes("network")) return "Bağlantı sorunu. İnternetini kontrol et.";
   return "Giriş yapılamadı. Biraz sonra tekrar dene.";
 }
+// Hata kodunu da göster (teşhis için)
+const authErrFull = (e) => `${authErrorText(e)}\n\n(Hata kodu: ${(e && e.code) || "bilinmiyor"})`;
 
 // Eski anonim kullanıcıyı Google hesabına bağla (kimlik değişmez, puanlar korunur)
 async function linkGoogle() {
@@ -230,10 +232,10 @@ async function linkGoogle() {
           const cred = GoogleAuthProvider.credentialFromError(e);
           await signInWithCredential(auth, cred);
           location.reload();
-        } catch (e2) { alert(authErrorText(e2)); }
+        } catch (e2) { alert(authErrFull(e2)); }
       }
     } else if (!(e.code || "").includes("popup-closed")) {
-      alert(authErrorText(e));
+      alert(authErrFull(e));
     }
   }
 }
