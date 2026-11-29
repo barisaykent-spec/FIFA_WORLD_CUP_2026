@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=40";
-import { FIXTURES } from "./fixtures.js?v=40";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=40";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=40";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=40";
+import { firebaseConfig, ADMIN_PIN, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=41";
+import { FIXTURES } from "./fixtures.js?v=41";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=41";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=41";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=41";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -309,7 +309,8 @@ function startApp() {
   $("loader").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("ligName").textContent = LIG_ADI;
-  $("meName").textContent = `${myName} · ${LEAGUE_NAMES[myLeague] || ""}`;
+  $("meName").textContent = `${myName} ${myLeague === "aile" ? "🏠" : "🌍"}`;
+  $("meName").title = LEAGUE_NAMES[myLeague] || "";
   showNewsOnce();
 
   // Anonim (eski) hesap: Google'a bağlama daveti
