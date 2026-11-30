@@ -1,18 +1,18 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=45";
-import { FIXTURES } from "./fixtures.js?v=45";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=45";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=45";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=45";
+import { firebaseConfig, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=46";
+import { FIXTURES } from "./fixtures.js?v=46";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=46";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=46";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=46";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc,
+  getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, getDoc, getDocs, deleteDoc,
   onSnapshot, serverTimestamp, query, deleteField, where, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
@@ -28,7 +28,14 @@ if (firebaseConfig.apiKey.startsWith("BURAYA")) {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+// Kalıcı yerel önbellek: uygulama her açıldığında tüm veriyi baştan indirmez, sadece değişenleri
+// çeker (Firestore okuma kotasını ve veri kullanımını çok azaltır). Desteklenmiyorsa normal moda düşer.
+let db;
+try {
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch (e) {
+  db = getFirestore(app);
+}
 
 // ---------- Durum ----------
 let uid = null;

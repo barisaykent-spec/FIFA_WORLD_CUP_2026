@@ -9,6 +9,10 @@ on:
         description: "Test bildirimi gönder (tüm jetonlara)"
         type: boolean
         default: false
+      dry_run:
+        description: "Deneme: bildirim göndermeden sadece kimlere gideceğini yaz"
+        type: boolean
+        default: false
 
 jobs:
   notify:
@@ -29,4 +33,5 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           TEST_NOTIFY: ${{ inputs.test && '1' || '' }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: node send-reminders.js

@@ -21,12 +21,11 @@ const messaging = admin.messaging();
 
 (async () => {
   const now = Date.now();
-  const [matchesSnap, predsSnap, tokensSnap, remindersSnap] = await Promise.all([
-    db.collection("matches").get(),
-    db.collection("predictions").get(),
-    db.collection("fcmTokens").get(),
-    db.collection("reminders").get()
-  ]);
+  const DRY = process.env.DRY_RUN === "1";
+  const chunks = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n) o.push(arr.slice(i, i + n)); return o; };
+
+  // Okuma kotasını korumak için tüm koleksiyonları değil, sadece gereken belgeleri oku.
+  const tokensSnap = await db.collection("fcmTokens").get();
 
   // --- TEST MODU: tüm kayıtlı jetonlara koşulsuz bildirim ---
   if (process.env.TEST_NOTIFY === "1" || process.env.TEST_NOTIFY === "true") {
@@ -47,23 +46,30 @@ const messaging = admin.messaging();
     return;
   }
 
-  // Önümüzdeki 24 saatte başlayacak, bitmemiş maçlar
+  // Önümüzdeki 24 saatte başlayacak, bitmemiş maçlar (sadece o aralık sorgulanır)
+  const matchesSnap = await db.collection("matches")
+    .where("kickoffTs", ">=", admin.firestore.Timestamp.fromMillis(now))
+    .where("kickoffTs", "<=", admin.firestore.Timestamp.fromMillis(now + WINDOW_MS))
+    .get();
   const soon = [];
   matchesSnap.forEach((d) => {
     const m = d.data();
-    if (m.finished || !m.kickoff) return;
-    // Saat TSİ olarak saklanır; saat dilimi yazılı değilse +03:00 kabul et (runner UTC'de çalışır)
-    const ks = String(m.kickoff);
-    const t = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(ks) ? ks : (ks.length === 16 ? ks + ":00+03:00" : ks + "+03:00")).getTime();
-    if (isNaN(t)) return;
-    const diff = t - now;
-    if (diff >= 0 && diff <= WINDOW_MS) soon.push({ id: d.id, ...m });
+    if (!m.finished) soon.push({ id: d.id, ...m });
   });
-  if (!soon.length) { console.log("Yaklaşan maç yok, çıkılıyor."); return; }
+  if (!soon.length) { console.log("Yaklaşan maç yok, çıkılıyor."); process.exit(0); }
 
-  // Tahmin yapılmış (matchId_uid) kümesi
+  // Bu maçlara yapılmış tahminler (matchId_uid) ve daha önce gönderilen hatırlatmalar (uid_matchId)
+  const soonIds = soon.map((m) => m.id);
   const predicted = new Set();
-  predsSnap.forEach((d) => { const p = d.data(); predicted.add(`${p.matchId}_${p.uid}`); });
+  const reminded = new Set();
+  for (const ch of chunks(soonIds, 30)) {
+    const [ps, rs] = await Promise.all([
+      db.collection("predictions").where("matchId", "in", ch).get(),
+      db.collection("reminders").where("matchId", "in", ch).get()
+    ]);
+    ps.forEach((d) => { const p = d.data(); predicted.add(`${p.matchId}_${p.uid}`); });
+    rs.forEach((d) => reminded.add(d.id));
+  }
 
   // Kullanıcı başına jetonlar
   const byUid = {}; // uid -> [{ token, ref }]
@@ -72,10 +78,6 @@ const messaging = admin.messaging();
     if (!x.uid || !x.token) return;
     (byUid[x.uid] ||= []).push({ token: x.token, ref: d.ref });
   });
-
-  // Daha önce hatırlatılanlar (uid_matchId)
-  const reminded = new Set();
-  remindersSnap.forEach((d) => reminded.add(d.id));
 
   let totalSent = 0;
   for (const uid of Object.keys(byUid)) {
@@ -93,6 +95,7 @@ const messaging = admin.messaging();
     const entries = byUid[uid];
     const tokens = entries.map((e) => e.token);
 
+    if (DRY) { console.log(`[DRY] ${uid}: ${pending.length} maç için bildirim gönderilecekti: ${body}`); continue; }
     let res;
     try {
       res = await messaging.sendEachForMulticast({
