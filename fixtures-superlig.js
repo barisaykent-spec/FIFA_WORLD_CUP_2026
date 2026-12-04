@@ -5,7 +5,10 @@
 //  Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor'un ilk 6 haftalık
 //  fikstürü (rakipler doğrulanmış kaynaklardan alındı).
 //
-//  ⚠️ SAATLER TAHMİNİDİR. TFF/yayıncı, maçların kesin gün ve saatini
+//  "confirmed: true" olan maçların saati resmi (TFF/yayıncı) olarak kesinleşmiştir,
+//  uygulamada "(tahmini)" etiketi görünmez.
+//
+//  ⚠️ DİĞER SAATLER TAHMİNİDİR. TFF/yayıncı, maçların kesin gün ve saatini
 //  genelde o haftaya ~10 gün kala açıklıyor (sezon 14 Ağustos 2026'da
 //  başlıyor). Şimdilik her haftanın Pazar günü 19:00'ı yer tutucu
 //  olarak kullanıldı. Kesin saatler açıklandıkça bu dosya güncellenip
@@ -99,10 +102,10 @@ export const SUPER_LIG_FIXTURES = [
   { home: "Beşiktaş", away: "Galatasaray", stage: "13. Hafta", kickoff: "2026-11-30T21:00" },
 
   // --- 14. Hafta ---
-  { home: "Galatasaray", away: "Rizespor", stage: "14. Hafta", kickoff: "2026-12-04T20:00" },
-  { home: "Başakşehir", away: "Fenerbahçe", stage: "14. Hafta", kickoff: "2026-12-05T19:00" },
-  { home: "Trabzonspor", away: "Çorum FK", stage: "14. Hafta", kickoff: "2026-12-06T19:00" },
-  { home: "Beşiktaş", away: "Samsunspor", stage: "14. Hafta", kickoff: "2026-12-06T16:00" },
+  { home: "Galatasaray", away: "Rizespor", stage: "14. Hafta", kickoff: "2026-12-04T20:00", confirmed: true },
+  { home: "Başakşehir", away: "Fenerbahçe", stage: "14. Hafta", kickoff: "2026-12-05T19:00", confirmed: true },
+  { home: "Trabzonspor", away: "Çorum FK", stage: "14. Hafta", kickoff: "2026-12-06T19:00", confirmed: true },
+  { home: "Beşiktaş", away: "Samsunspor", stage: "14. Hafta", kickoff: "2026-12-06T16:00", confirmed: true },
 
   // --- 15. Hafta ---
   { home: "Eyüpspor", away: "Galatasaray", stage: "15. Hafta", kickoff: "2026-12-12T19:00" },

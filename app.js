@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=46";
-import { FIXTURES } from "./fixtures.js?v=46";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=46";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=46";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=46";
+import { firebaseConfig, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=47";
+import { FIXTURES } from "./fixtures.js?v=47";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=47";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=47";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=47";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -1158,7 +1158,7 @@ async function loadFixturesSL() {
   // Maçları ekle / güncelle — girilen gerçek skorlara dokunmaz (merge). Bu fikstür Süper Lig'dir.
   for (const [id, f] of wanted) {
     await setDoc(doc(db, "matches", id),
-      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", kickoffTs: tsOf(f.kickoff), tournament: "sl" },
+      { home: f.home, away: f.away, stage: f.stage || "", kickoff: f.kickoff || "", kickoffTs: tsOf(f.kickoff), tournament: "sl", ...(f.confirmed ? { kickoffConfirmed: true } : {}) },
       { merge: true });
   }
   adminMsg(`${wanted.size} Süper Lig maçı güncellendi${removed ? `, ${removed} eski temizlendi` : ""} ✓`, false);
