@@ -1,11 +1,11 @@
 // ============================================================
 //  Dünya Kupası Aile Tahmin Ligi
 // ============================================================
-import { firebaseConfig, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=47";
-import { FIXTURES } from "./fixtures.js?v=47";
-import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=47";
-import { UCL_FIXTURES } from "./fixtures-ucl.js?v=47";
-import { UEL_FIXTURES } from "./fixtures-uel.js?v=47";
+import { firebaseConfig, LIG_ADI, VAPID_KEY, AI_WORKER_URL } from "./firebase-config.js?v=48";
+import { FIXTURES } from "./fixtures.js?v=48";
+import { SUPER_LIG_FIXTURES } from "./fixtures-superlig.js?v=48";
+import { UCL_FIXTURES } from "./fixtures-ucl.js?v=48";
+import { UEL_FIXTURES } from "./fixtures-uel.js?v=48";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -890,7 +890,8 @@ async function openAiInfo(matchId) {
     const data = await res.json();
     if (!data.comment) throw new Error("Boş cevap");
 
-    await setDoc(doc(db, "matches", m.id), { aiComment: data.comment }, { merge: true });
+    // Yorum herkes için ortak kaydedilir; başkası önce yazdıysa (kural: bir kez) sorun değil
+    try { await setDoc(doc(db, "matches", m.id), { aiComment: data.comment }, { merge: true }); } catch (e) {}
     if (currentAiMatchId() === matchId) $("aiBody").innerHTML = `<p class="ai-comment">${esc(data.comment)}</p>`;
   } catch (e) {
     $("aiBody").innerHTML = `<p class="ai-error">Analiz alınamadı, birazdan tekrar dene. 😕</p>`;

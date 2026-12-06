@@ -41,8 +41,10 @@ service cloud.firestore {
       function validKeys() {
         return request.resource.data.keys().hasOnly(['name', 'league', 'joinCode', 'updatedAt']);
       }
-      // Yeni kayıt: Genel Lig serbest; Aile Ligi için doğru davet kodu şart
-      allow create: if signedIn() && request.auth.uid == id && validName() && validKeys()
+      // Yeni kayıt: sadece Google ile giriş yapmış hesaplar (anonim hesapla bot kaydı yapılamaz).
+      // Genel Lig serbest; Aile Ligi için doğru davet kodu şart
+      allow create: if signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'
+                    && request.auth.uid == id && validName() && validKeys()
                     && (request.resource.data.league == 'genel'
                         || (request.resource.data.league == 'aile'
                             && request.resource.data.joinCode ==
@@ -58,7 +60,8 @@ service cloud.firestore {
     match /matches/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();
-      allow update: if signedIn()
+      // Yapay zeka yorumu: sadece henüz yorum yoksa bir kez yazılabilir (üzerine yazılamaz)
+      allow update: if signedIn() && !('aiComment' in resource.data)
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aiComment'])
                     && request.resource.data.aiComment is string
                     && request.resource.data.aiComment.size() < 3000;
@@ -82,6 +85,7 @@ service cloud.firestore {
             && id == d.matchId + '_' + request.auth.uid
             && d.league == myLeague()
             && d.home is int && d.away is int && d.home >= 0 && d.away >= 0 && d.home <= 30 && d.away <= 30
+            && d.penalty is bool && d.ts is timestamp
             && d.name is string && d.name.size() <= 20
             && d.keys().hasOnly(['matchId', 'uid', 'name', 'league', 'home', 'away', 'penalty', 'ts']);
       }
@@ -96,7 +100,10 @@ service cloud.firestore {
 
     // ---- Bildirim jetonları: herkes kendisininkini yazar; okuma sadece yönetici ----
     match /fcmTokens/{id} {
-      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['uid', 'token', 'name', 'updatedAt'])
+                    && request.resource.data.token is string && request.resource.data.token.size() < 400
+                    && request.resource.data.name is string && request.resource.data.name.size() <= 20;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
       allow read: if isAdmin();
     }
