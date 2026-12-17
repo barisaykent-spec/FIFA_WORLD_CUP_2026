@@ -113,10 +113,10 @@ export const SUPER_LIG_FIXTURES = [
   { home: "Gaziantep FK", away: "Beşiktaş", stage: "15. Hafta", kickoff: "2026-12-14T20:00", confirmed: true },
 
   // --- 16. Hafta ---
-  { home: "Galatasaray", away: "Alanyaspor", stage: "16. Hafta", kickoff: "2026-12-19T19:00" },
-  { home: "Kasımpaşa", away: "Fenerbahçe", stage: "16. Hafta", kickoff: "2026-12-18T20:00" },
-  { home: "Beşiktaş", away: "Rizespor", stage: "16. Hafta", kickoff: "2026-12-20T19:00" },
-  { home: "Trabzonspor", away: "Kocaelispor", stage: "16. Hafta", kickoff: "2026-12-21T20:00" },
+  { home: "Galatasaray", away: "Alanyaspor", stage: "16. Hafta", kickoff: "2026-12-19T19:00", confirmed: true },
+  { home: "Kasımpaşa", away: "Fenerbahçe", stage: "16. Hafta", kickoff: "2026-12-18T20:00", confirmed: true },
+  { home: "Beşiktaş", away: "Rizespor", stage: "16. Hafta", kickoff: "2026-12-20T19:00", confirmed: true },
+  { home: "Trabzonspor", away: "Kocaelispor", stage: "16. Hafta", kickoff: "2026-12-21T20:00", confirmed: true },
 
   // --- 17. Hafta ---
   { home: "Gaziantep FK", away: "Galatasaray", stage: "17. Hafta", kickoff: "2027-01-17T18:00" },
